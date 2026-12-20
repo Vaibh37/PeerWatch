@@ -1,0 +1,657 @@
+import { joinRoom, type Room, type JsonValue, type MessageAction } from 'trystero';
+import { resolveIceConfig } from './iceConfig';
+import {
+  validateChatPayload,
+  validatePeerPresencePayload,
+  validateReactionPayload,
+  validateSourceChangePayload,
+  validateStateRequestPayload,
+  validateSyncPayload,
+} from './p2pValidation';
+import type {
+  ChatPayload,
+  ConnectionStatus,
+  PeerPresencePayload,
+  ReactionPayload,
+  RoomCredentials,
+  SourceChangePayload,
+  StateRequestPayload,
+  StreamStats,
+  SyncPayload,
+} from '../types';
+
+const APP_ID = 'peerwatch-v2.1-p2p';
+const RECONNECT_BACKOFF_MS = [1000, 2000, 4000, 8000, 8000];
+const STATS_INTERVAL_MS = 3000;
+const PING_INTERVAL_MS = 5000;
+const MAX_VIDEO_BITRATE_BPS = 2_500_000;
+const DEGRADED_VIDEO_BITRATE_BPS = 900_000;
+
+export interface P2PCallbacks {
+  onIdentity?: (peerId: string, previousPeerId: string) => void;
+  onPeerJoin: (peerId: string) => void;
+  onPeerLeave: (peerId: string) => void;
+  onSync: (payload: SyncPayload, peerId: string) => void;
+  onSourceChange: (payload: SourceChangePayload, peerId: string) => void;
+  onStateRequest: (payload: StateRequestPayload, peerId: string) => void;
+  onPresence: (payload: PeerPresencePayload, peerId: string) => void;
+  onChat: (payload: ChatPayload, peerId: string) => void;
+  onReaction: (payload: ReactionPayload, peerId: string) => void;
+  onMovieStream: (stream: MediaStream, peerId: string) => void;
+  onVoiceStream: (stream: MediaStream, peerId: string) => void;
+  onConnectionStatus: (status: ConnectionStatus, detail?: string) => void;
+  onPeerRtt: (peerId: string, rttMs: number) => void;
+  onStreamStats: (stats: StreamStats) => void;
+  onInvalidMessage?: (channel: string, peerId: string) => void;
+}
+
+export interface CleanupRegistry {
+  addTimer(id: number): void;
+  addInterval(id: number): void;
+  addObjectUrl(url: string): void;
+  addStream(stream: MediaStream): void;
+  addCleanupFn(fn: () => void): void;
+  cleanupAll(): void;
+}
+
+export function createCleanupRegistry(): CleanupRegistry {
+  const timers = new Set<number>();
+  const intervals = new Set<number>();
+  const objectUrls = new Set<string>();
+  const streams = new Set<MediaStream>();
+  const fns = new Set<() => void>();
+
+  return {
+    addTimer(id: number) {
+      timers.add(id);
+    },
+    addInterval(id: number) {
+      intervals.add(id);
+    },
+    addObjectUrl(url: string) {
+      objectUrls.add(url);
+    },
+    addStream(stream: MediaStream) {
+      streams.add(stream);
+    },
+    addCleanupFn(fn: () => void) {
+      fns.add(fn);
+    },
+    cleanupAll() {
+      for (const id of timers) clearTimeout(id);
+      timers.clear();
+
+      for (const id of intervals) clearInterval(id);
+      intervals.clear();
+
+      for (const url of objectUrls) {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // Ignore already revoked URLs
+        }
+      }
+      objectUrls.clear();
+
+      for (const stream of streams) {
+        for (const track of stream.getTracks()) {
+          try {
+            track.stop();
+          } catch {
+            // Ignore already stopped tracks
+          }
+        }
+      }
+      streams.clear();
+
+      for (const fn of fns) {
+        try {
+          fn();
+        } catch {
+          // Best-effort deterministic teardown
+        }
+      }
+      fns.clear();
+    },
+  };
+}
+
+export class PeerWatchClient {
+  public localPeerId = '';
+  private room: Room | null = null;
+  private credentials: RoomCredentials | null = null;
+  private callbacks: P2PCallbacks;
+  private hasTurn = false;
+  private reconnectAttempt = 0;
+  private reconnectTimer: number | null = null;
+  private statsInterval: number | null = null;
+  private pingInterval: number | null = null;
+  private destroyed = false;
+  private activeMovieStream: MediaStream | null = null;
+  private activeVoiceStream: MediaStream | null = null;
+  private monitoredPcs = new WeakSet<RTCPeerConnection>();
+  private pcCleanups: Array<() => void> = [];
+  private notifiedLeftPeers = new Set<string>();
+  private disconnectGraceTimers = new Map<string, number>();
+  private prevPacketsLost = 0;
+  private prevPacketsSent = 0;
+  private prevBytesSent = 0;
+  private prevStatsTimestamp = 0;
+  private isBitrateDegraded = false;
+
+  private sendSyncAction: MessageAction<JsonValue> | null = null;
+  private sendSourceAction: MessageAction<JsonValue> | null = null;
+  private sendStateReqAction: MessageAction<JsonValue> | null = null;
+  private sendPresenceAction: MessageAction<JsonValue> | null = null;
+  private sendChatAction: MessageAction<JsonValue> | null = null;
+  private sendReactionAction: MessageAction<JsonValue> | null = null;
+
+  constructor(callbacks: P2PCallbacks) {
+    this.callbacks = callbacks;
+  }
+
+  public getHasTurn(): boolean {
+    return this.hasTurn;
+  }
+
+  public async connect(credentials: RoomCredentials): Promise<void> {
+    this.destroyed = false;
+    this.credentials = credentials;
+    this.reconnectAttempt = 0;
+    try { await this.openRoom(); } catch { this.scheduleReconnect(true); }
+  }
+
+  private async openRoom(): Promise<void> {
+    if (this.destroyed || !this.credentials) return;
+
+    this.callbacks.onConnectionStatus(
+      this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting'
+    );
+
+    const ice = await resolveIceConfig();
+    this.hasTurn = ice.hasTurn;
+
+    if (this.destroyed || !this.credentials) return;
+
+    const rawRelays = (import.meta.env.VITE_NOSTR_RELAYS as string | undefined) ?? '';
+    const relayUrls = rawRelays
+      .split(',')
+      .map((u) => u.trim())
+      .filter((u) => /^wss?:\/\//i.test(u));
+
+    const room = joinRoom(
+      {
+        appId: APP_ID,
+        password: this.credentials.secret,
+        rtcConfig: ice.rtcConfig,
+        identity: 'none',
+        maxUsers: 2,
+        maxReceiveBytes: 64 * 1024,
+        ...(relayUrls.length > 0
+          ? { relayConfig: { urls: relayUrls, redundancy: Math.min(relayUrls.length, 5) } }
+          : {}),
+      },
+      this.credentials.roomId
+    );
+    this.room = room;
+    const self = await room.getSelf();
+    if (this.destroyed || this.room !== room) return;
+    const previousPeerId = this.localPeerId;
+    this.localPeerId = self.peerId;
+    this.callbacks.onIdentity?.(self.peerId, previousPeerId);
+
+    const sendSync = room.makeAction<JsonValue>('pw-sync');
+    const sendSource = room.makeAction<JsonValue>('pw-source');
+    const sendStateReq = room.makeAction<JsonValue>('pw-state-req');
+    const sendPresence = room.makeAction<JsonValue>('pw-presence');
+    const sendChat = room.makeAction<JsonValue>('pw-chat');
+    const sendReaction = room.makeAction<JsonValue>('pw-react');
+
+    this.sendSyncAction = sendSync;
+    this.sendSourceAction = sendSource;
+    this.sendStateReqAction = sendStateReq;
+    this.sendPresenceAction = sendPresence;
+    this.sendChatAction = sendChat;
+    this.sendReactionAction = sendReaction;
+
+    sendSync.onMessage((data, { peerId }) => {
+      const validated = validateSyncPayload(data);
+      if (!validated || validated.hostId !== peerId) {
+        this.callbacks.onInvalidMessage?.('pw-sync', peerId);
+        return;
+      }
+      this.callbacks.onSync(validated, peerId);
+    });
+    sendSource.onMessage((data, { peerId }) => {
+      const validated = validateSourceChangePayload(data);
+      if (!validated || validated.hostId !== peerId) {
+        this.callbacks.onInvalidMessage?.('pw-source', peerId);
+        return;
+      }
+      this.callbacks.onSourceChange(validated, peerId);
+    });
+    sendStateReq.onMessage((data, { peerId }) => {
+      const validated = validateStateRequestPayload(data);
+      if (!validated || validated.requesterId !== peerId) {
+        this.callbacks.onInvalidMessage?.('pw-state-req', peerId);
+        return;
+      }
+      this.callbacks.onStateRequest(validated, peerId);
+    });
+    sendPresence.onMessage((data, { peerId }) => {
+      const validated = validatePeerPresencePayload(data);
+      if (!validated) {
+        this.callbacks.onInvalidMessage?.('pw-presence', peerId);
+        return;
+      }
+      this.callbacks.onPresence(validated, peerId);
+    });
+    sendChat.onMessage((data, { peerId }) => {
+      const validated = validateChatPayload(data);
+      if (!validated) {
+        this.callbacks.onInvalidMessage?.('pw-chat', peerId);
+        return;
+      }
+      this.callbacks.onChat(validated, peerId);
+    });
+    sendReaction.onMessage((data, { peerId }) => {
+      const validated = validateReactionPayload(data);
+      if (!validated) {
+        this.callbacks.onInvalidMessage?.('pw-react', peerId);
+        return;
+      }
+      this.callbacks.onReaction(validated, peerId);
+    });
+
+    room.onPeerJoin(({ peerId }) => {
+      if (this.destroyed || this.room !== room) return;
+      this.notifiedLeftPeers.delete(peerId);
+      const pendingTimer = this.disconnectGraceTimers.get(peerId);
+      if (pendingTimer !== undefined) {
+        clearTimeout(pendingTimer);
+        this.disconnectGraceTimers.delete(peerId);
+      }
+      this.reconnectAttempt = 0;
+      this.callbacks.onConnectionStatus('connected');
+      this.callbacks.onPeerJoin(peerId);
+      this.attachPeerConnectionMonitors();
+
+      if (this.activeMovieStream) {
+        void room.addStream(this.activeMovieStream, { target: peerId, metadata: { kind: 'movie' } }).catch(() => {});
+      }
+      if (this.activeVoiceStream) {
+        void room.addStream(this.activeVoiceStream, { target: peerId, metadata: { kind: 'voice' } }).catch(() => {});
+      }
+    }, { replay: true });
+
+    room.onPeerLeave(({ peerId }) => {
+      if (this.destroyed || this.room !== room) return;
+      this.emitPeerLeaveOnce(peerId);
+    });
+
+    room.onPeerStream((stream, { peerId, metadata }) => {
+      if (this.destroyed || this.room !== room) return;
+      const metaObj =
+        metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+          ? (metadata as Record<string, unknown>)
+          : null;
+      const kind = metaObj?.kind;
+
+      if (kind === 'voice' || (kind !== 'movie' && stream.getVideoTracks().length === 0)) {
+        this.callbacks.onVoiceStream(stream, peerId);
+      } else {
+        this.callbacks.onMovieStream(stream, peerId);
+      }
+    });
+
+    room.onError((error) => {
+      if (this.destroyed || this.room !== room) return;
+      if (error.code === 'identity-failed' || error.code === 'relay-failed') {
+        this.scheduleReconnect(true);
+      } else if (error.code === 'peer-connect-failed') {
+        this.callbacks.onConnectionStatus('connecting', error.turnConfigured ? 'Peer connection failed; retrying via signaling.' : 'Direct peer connection failed; a TURN relay may be required.');
+      }
+    });
+    this.startMonitoringLoops();
+  }
+
+  private emitPeerLeaveOnce(peerId: string): void {
+    const pendingTimer = this.disconnectGraceTimers.get(peerId);
+    if (pendingTimer !== undefined) {
+      clearTimeout(pendingTimer);
+      this.disconnectGraceTimers.delete(peerId);
+    }
+    if (this.notifiedLeftPeers.has(peerId)) return;
+    this.notifiedLeftPeers.add(peerId);
+    this.callbacks.onPeerLeave(peerId);
+    if (Object.keys(this.room?.getPeers() ?? {}).every((id) => this.notifiedLeftPeers.has(id))) {
+      this.callbacks.onConnectionStatus('connecting');
+    }
+  }
+
+  private attachPeerConnectionMonitors(): void {
+    if (!this.room) return;
+    const peers = this.room.getPeers();
+    for (const [peerId, info] of Object.entries(peers)) {
+      const pc = info.connection;
+      if (!pc) continue;
+      if (this.monitoredPcs.has(pc)) continue;
+      this.monitoredPcs.add(pc);
+
+      const handleState = () => {
+        if (this.destroyed) return;
+        const iceState = pc.iceConnectionState;
+        const connState = pc.connectionState;
+
+        if (iceState === 'connected' || iceState === 'completed' || connState === 'connected') {
+          const pendingTimer = this.disconnectGraceTimers.get(peerId);
+          if (pendingTimer !== undefined) {
+            clearTimeout(pendingTimer);
+            this.disconnectGraceTimers.delete(peerId);
+          }
+          this.reconnectAttempt = 0;
+          if (this.notifiedLeftPeers.delete(peerId)) this.callbacks.onPeerJoin(peerId);
+          this.callbacks.onConnectionStatus('connected');
+        } else if (iceState === 'closed' || connState === 'closed') {
+          this.emitPeerLeaveOnce(peerId);
+        } else if (iceState === 'failed' || connState === 'failed') {
+          this.emitPeerLeaveOnce(peerId);
+          this.scheduleReconnect(true);
+        } else if (iceState === 'disconnected' || connState === 'disconnected') {
+          if (!this.disconnectGraceTimers.has(peerId)) {
+            const timerId = window.setTimeout(() => {
+              this.disconnectGraceTimers.delete(peerId);
+              if (this.destroyed) return;
+              const stillDisconnected =
+                pc.iceConnectionState === 'disconnected' ||
+                pc.iceConnectionState === 'failed' ||
+                pc.iceConnectionState === 'closed' ||
+                pc.connectionState === 'disconnected' ||
+                pc.connectionState === 'failed' ||
+                pc.connectionState === 'closed';
+              if (stillDisconnected) {
+                this.emitPeerLeaveOnce(peerId);
+              }
+            }, 3000);
+            this.disconnectGraceTimers.set(peerId, timerId);
+          }
+        }
+      };
+
+      pc.addEventListener('iceconnectionstatechange', handleState);
+      pc.addEventListener('connectionstatechange', handleState);
+
+      this.pcCleanups.push(() => {
+        pc.removeEventListener('iceconnectionstatechange', handleState);
+        pc.removeEventListener('connectionstatechange', handleState);
+      });
+    }
+  }
+
+  private scheduleReconnect(isHardFailure: boolean): void {
+    if (this.destroyed || this.reconnectTimer !== null) return;
+
+    if (this.reconnectAttempt >= RECONNECT_BACKOFF_MS.length) {
+      const natMessage = this.hasTurn
+        ? 'Connection failed after 5 retries. Check network connectivity and try rejoining.'
+        : 'Direct P2P blocked by a restrictive NAT or symmetric firewall. Configure a short-lived TURN relay (VITE_TURN_TOKEN_ENDPOINT) or switch to Wi-Fi.';
+      this.callbacks.onConnectionStatus('failed', natMessage);
+      return;
+    }
+
+    const delay = RECONNECT_BACKOFF_MS[this.reconnectAttempt];
+    this.reconnectAttempt += 1;
+
+    const detail = isHardFailure
+      ? `ICE connection failed — retrying in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length})...`
+      : `Connection interrupted — reconnecting in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length})...`;
+    this.callbacks.onConnectionStatus('reconnecting', detail);
+
+    this.reconnectTimer = window.setTimeout(async () => {
+      this.reconnectTimer = null;
+      if (this.destroyed) return;
+      await this.teardownRoomOnly();
+      try { await this.openRoom(); } catch { this.scheduleReconnect(true); }
+    }, delay);
+  }
+
+  private startMonitoringLoops(): void {
+    this.clearMonitoringLoops();
+
+    this.pingInterval = window.setInterval(() => {
+      if (!this.room || this.destroyed) return;
+      const peers = Object.keys(this.room.getPeers());
+      for (const peerId of peers) {
+        this.room
+          .ping(peerId)
+          .then((ms) => {
+            if (!this.destroyed && Number.isFinite(ms)) {
+              this.callbacks.onPeerRtt(peerId, Math.round(ms));
+            }
+          })
+          .catch(() => {
+            // Ignore transient ping errors
+          });
+      }
+    }, PING_INTERVAL_MS);
+
+    this.statsInterval = window.setInterval(() => {
+      void this.pollStatsAndAdaptBitrate();
+    }, STATS_INTERVAL_MS);
+  }
+
+  private clearMonitoringLoops(): void {
+    if (this.pingInterval !== null) {
+      clearInterval(this.pingInterval);
+      this.pingInterval = null;
+    }
+    if (this.statsInterval !== null) {
+      clearInterval(this.statsInterval);
+      this.statsInterval = null;
+    }
+  }
+
+  private async pollStatsAndAdaptBitrate(): Promise<void> {
+    if (!this.room || this.destroyed) return;
+    const pcs = Object.values(this.room.getPeers()).flatMap(({ connection }) => connection ? [connection] : []);
+    if (pcs.length === 0) return;
+
+    const pc = pcs[0];
+    try {
+      const report = await pc.getStats();
+      let rttMs: number | null = null;
+      let jitterMs: number | null = null;
+      let packetLossPct: number | null = null;
+      let droppedFrames: number | null = null;
+      let bitrateKbps: number | null = null;
+
+      let packetsLost = 0;
+      let packetsSent = 0;
+      let bytesSent = 0;
+      let nowTs = 0;
+
+      report.forEach((stat) => {
+        if (stat.type === 'candidate-pair' && stat.state === 'succeeded') {
+          if (typeof stat.currentRoundTripTime === 'number') {
+            rttMs = Math.round(stat.currentRoundTripTime * 1000);
+          }
+        }
+        if (stat.type === 'remote-inbound-rtp' && stat.kind === 'video') {
+          if (typeof stat.packetsLost === 'number') packetsLost += stat.packetsLost;
+          if (typeof stat.jitter === 'number') jitterMs = Math.round(stat.jitter * 1000);
+          if (typeof stat.roundTripTime === 'number' && rttMs === null) {
+            rttMs = Math.round(stat.roundTripTime * 1000);
+          }
+        }
+        if (stat.type === 'outbound-rtp' && stat.kind === 'video') {
+          if (typeof stat.packetsSent === 'number') packetsSent += stat.packetsSent;
+          if (typeof stat.bytesSent === 'number') bytesSent += stat.bytesSent;
+          if (typeof stat.timestamp === 'number') nowTs = stat.timestamp;
+        }
+        if (stat.type === 'inbound-rtp' && stat.kind === 'video') {
+          if (typeof stat.framesDropped === 'number') droppedFrames = stat.framesDropped;
+          if (typeof stat.jitter === 'number' && jitterMs === null) {
+            jitterMs = Math.round(stat.jitter * 1000);
+          }
+        }
+      });
+
+      const deltaSent = Math.max(0, packetsSent - this.prevPacketsSent);
+      const deltaLost = Math.max(0, packetsLost - this.prevPacketsLost);
+      if (deltaSent + deltaLost > 0) {
+        packetLossPct = Number(((deltaLost / (deltaSent + deltaLost)) * 100).toFixed(1));
+      }
+
+      if (
+        this.prevStatsTimestamp > 0 &&
+        nowTs > this.prevStatsTimestamp &&
+        bytesSent >= this.prevBytesSent
+      ) {
+        const dtSec = (nowTs - this.prevStatsTimestamp) / 1000;
+        bitrateKbps = Math.round(((bytesSent - this.prevBytesSent) * 8) / (dtSec * 1000));
+      }
+
+      this.prevPacketsSent = packetsSent;
+      this.prevPacketsLost = packetsLost;
+      this.prevBytesSent = bytesSent;
+      this.prevStatsTimestamp = nowTs;
+
+      const shouldDegrade =
+        (packetLossPct !== null && packetLossPct > 5) ||
+        (rttMs !== null && rttMs > 350);
+
+      if (this.activeMovieStream) {
+        await this.applyVideoBitrateCap(pc, shouldDegrade);
+      }
+
+      this.callbacks.onStreamStats({
+        rttMs,
+        packetLossPct,
+        jitterMs,
+        droppedFrames,
+        bitrateKbps,
+        degraded: this.isBitrateDegraded,
+      });
+    } catch {
+      // Ignore stats polling failures on closing connections
+    }
+  }
+
+  private async applyVideoBitrateCap(pc: RTCPeerConnection, degrade: boolean): Promise<void> {
+    const senders = pc.getSenders();
+    for (const sender of senders) {
+      if (sender.track?.kind !== 'video') continue;
+      try {
+        const params = sender.getParameters();
+        if (!params.encodings || params.encodings.length === 0) {
+          params.encodings = [{}];
+        }
+        const cap = degrade ? DEGRADED_VIDEO_BITRATE_BPS : MAX_VIDEO_BITRATE_BPS;
+        if (params.encodings[0].maxBitrate === cap) continue;
+        params.encodings[0].maxBitrate = degrade
+          ? DEGRADED_VIDEO_BITRATE_BPS
+          : MAX_VIDEO_BITRATE_BPS;
+        params.encodings[0].scaleResolutionDownBy = degrade ? 1.5 : 1;
+        await sender.setParameters(params);
+        this.isBitrateDegraded = degrade;
+      } catch {
+        // Some browsers disallow setParameters before negotiation settles
+      }
+    }
+  }
+
+  public sendSync(payload: SyncPayload, targetPeerId?: string): void {
+    void this.sendSyncAction?.send(payload as unknown as JsonValue, { target: targetPeerId ?? null })?.catch(() => {});
+  }
+
+  public sendSourceChange(payload: SourceChangePayload, targetPeerId?: string): void {
+    void this.sendSourceAction?.send(payload as unknown as JsonValue, { target: targetPeerId ?? null })?.catch(() => {});
+  }
+
+  public sendStateRequest(payload: StateRequestPayload, targetPeerId?: string): void {
+    void this.sendStateReqAction?.send(payload as unknown as JsonValue, { target: targetPeerId ?? null })?.catch(() => {});
+  }
+
+  public sendPresence(payload: PeerPresencePayload, targetPeerId?: string): void {
+    void this.sendPresenceAction?.send(payload as unknown as JsonValue, { target: targetPeerId ?? null })?.catch(() => {});
+  }
+
+  public sendChat(payload: ChatPayload): void {
+    void this.sendChatAction?.send(payload as unknown as JsonValue)?.catch(() => {});
+  }
+
+  public sendReaction(payload: ReactionPayload): void {
+    void this.sendReactionAction?.send(payload as unknown as JsonValue)?.catch(() => {});
+  }
+
+  public publishMovieStream(stream: MediaStream | null): void {
+    if (this.activeMovieStream === stream) return;
+    if (this.activeMovieStream) {
+      this.room?.removeStream(this.activeMovieStream);
+      this.activeMovieStream.getTracks().forEach((track) => track.stop());
+    }
+    this.activeMovieStream = stream;
+    if (stream && this.room) {
+      void this.room.addStream(stream, { metadata: { kind: 'movie' } }).catch(() => {});
+    }
+  }
+
+  public publishVoiceStream(stream: MediaStream | null): void {
+    if (this.activeVoiceStream && this.room) {
+      this.room.removeStream(this.activeVoiceStream);
+    }
+    this.activeVoiceStream = stream;
+    if (stream && this.room) {
+      void this.room.addStream(stream, { metadata: { kind: 'voice' } }).catch(() => {});
+    }
+  }
+
+  private async teardownRoomOnly(): Promise<void> {
+    this.clearMonitoringLoops();
+    for (const timerId of this.disconnectGraceTimers.values()) {
+      clearTimeout(timerId);
+    }
+    this.disconnectGraceTimers.clear();
+    this.notifiedLeftPeers.clear();
+
+    for (const fn of this.pcCleanups) fn();
+    this.pcCleanups = [];
+
+    if (this.room) {
+      try {
+        await this.room.leave();
+      } catch {
+        // Ignore leave errors during teardown
+      }
+      this.room = null;
+    }
+
+    this.sendSyncAction = null;
+    this.sendSourceAction = null;
+    this.sendStateReqAction = null;
+    this.sendPresenceAction = null;
+    this.sendChatAction = null;
+    this.sendReactionAction = null;
+  }
+
+  public async destroy(): Promise<void> {
+    this.destroyed = true;
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+
+    if (this.activeMovieStream) {
+      for (const track of this.activeMovieStream.getTracks()) track.stop();
+      this.activeMovieStream = null;
+    }
+
+    if (this.activeVoiceStream) {
+      for (const track of this.activeVoiceStream.getTracks()) track.stop();
+      this.activeVoiceStream = null;
+    }
+
+    await this.teardownRoomOnly();
+    this.callbacks.onConnectionStatus('disconnected');
+  }
+}

@@ -1,0 +1,1044 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "@chainsafe/libp2p-noise": {
+      "name": "@chainsafe/libp2p-noise",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/crypto"
+      ],
+      "effects": [
+        "@waku/sdk"
+      ],
+      "range": "6.2.0 - 15.1.2",
+      "nodes": [
+        "node_modules/@chainsafe/libp2p-noise"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@firebase/firestore": {
+      "name": "@firebase/firestore",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@grpc/grpc-js"
+      ],
+      "effects": [
+        "@firebase/firestore-compat",
+        "firebase"
+      ],
+      "range": "1.3.1-0 - 1.3.1-canary.df1b588 || 1.3.2-0 - 1.3.3-canary.bc4a844 || 1.13.1-0 - 1.13.1-canary.ce3addba || 1.14.0-0 - 1.15.1 || 3.7.3-20221108184443 - 3.7.3-canary.fde5adf63 || 3.8.0-20221206221533 - 4.20.0",
+      "nodes": [
+        "node_modules/@firebase/firestore"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@firebase/firestore-compat": {
+      "name": "@firebase/firestore-compat",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@firebase/firestore"
+      ],
+      "effects": [
+        "firebase"
+      ],
+      "range": "<=0.0.900-exp.520ca39d0 || 0.2.3-20221108184443 - 0.2.3-canary.fde5adf63 || 0.3.0-20221206221533 - 0.4.18",
+      "nodes": [
+        "node_modules/@firebase/firestore-compat"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@grpc/grpc-js": {
+      "name": "@grpc/grpc-js",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1240623,
+          "name": "@grpc/grpc-js",
+          "dependency": "@grpc/grpc-js",
+          "title": "@grpc/grpc-js: In certain configurations, getAuthContext can return unauthorized certificates as though they were authorized",
+          "url": "https://github.com/advisories/GHSA-m9gg-hp2v-232j",
+          "severity": "high",
+          "cwe": [
+            "CWE-295"
+          ],
+          "cvss": {
+            "score": 7.4,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
+          },
+          "range": "<1.13.6"
+        },
+        {
+          "source": 1240625,
+          "name": "@grpc/grpc-js",
+          "dependency": "@grpc/grpc-js",
+          "title": "@grpc/grpc-js: The server transmits some error messages thrown by method handlers to the client in status messages",
+          "url": "https://github.com/advisories/GHSA-f596-whhp-79r4",
+          "severity": "low",
+          "cwe": [
+            "CWE-550"
+          ],
+          "cvss": {
+            "score": 3.7,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+          },
+          "range": "<1.13.6"
+        }
+      ],
+      "effects": [
+        "@firebase/firestore"
+      ],
+      "range": "<=1.13.5",
+      "nodes": [
+        "node_modules/@grpc/grpc-js"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/crypto": {
+      "name": "@libp2p/crypto",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1247733,
+          "name": "@libp2p/crypto",
+          "dependency": "@libp2p/crypto",
+          "title": "libp2p: ASN.1 DER decoder drives an unbounded synchronous loop on attacker-controlled length fields, stalling the Node event loop pre-auth",
+          "url": "https://github.com/advisories/GHSA-rvfr-cqwq-rc4j",
+          "severity": "high",
+          "cwe": [
+            "CWE-130",
+            "CWE-400"
+          ],
+          "cvss": {
+            "score": 7.5,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          },
+          "range": "<=5.1.21"
+        }
+      ],
+      "effects": [
+        "@chainsafe/libp2p-noise",
+        "@libp2p/peer-id-factory",
+        "@libp2p/peer-record",
+        "@libp2p/ping",
+        "@libp2p/utils",
+        "@waku/enr",
+        "libp2p"
+      ],
+      "range": "<=5.1.21",
+      "nodes": [
+        "node_modules/@libp2p/crypto"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/identify": {
+      "name": "@libp2p/identify",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/interface-internal",
+        "@libp2p/peer-record"
+      ],
+      "effects": [
+        "@waku/sdk"
+      ],
+      "range": "<=3.0.0-d101aac4b || 3.0.1-21fe841f2 - 3.0.1-c628c44c5 || 3.0.2-7f7ec82ae - 3.0.2-b3272cfce || 3.0.3-c258b35af || 3.0.4-980038477 - 3.0.4-fa83ee1c7 || 3.0.5-82bd42bcf - 3.0.5-dad979f9b || 3.0.6-24fa1d5af - 3.0.6-d9c7e0f7e || 3.0.7-0d326d102 - 3.0.7-e99e8f448 || 3.0.8-3244ed086 - 3.0.8-e6b4158c6 || 3.0.9-717731e49 - 3.0.9-d34642db1 || 3.0.10-432955390 - 3.0.10-eee97c7d4 || 3.0.11-05d559f54 - 3.0.11-656db81cf || 3.0.12-06f79b646 - 3.0.12-f8da60e73 || 3.0.13-127abe24b - 3.0.13-5c4a79e5a || 3.0.14-023ea575c - 3.0.14-f4747450f || 3.0.15-06fc82da8 - 3.0.15-fe8af37a1 || 3.0.16-26313e695 - 3.0.16-d61cbacec || 3.0.17-21088c519 - 3.0.17-d72b51184 || 3.0.18-1fc0e2662 - 3.0.18-f9345a7a1 || 3.0.19-700e4c0b5 - 3.0.19-ff951f1a0 || 3.0.20-1ab50cc0d - 3.0.20-d98cc46e4 || 3.0.21-2a3cec922 - 3.0.21-a4f0db1e9 || 3.0.22-5b084e968 - 3.0.22-f465c5473 || 3.0.23-0555339ba - 3.0.23-e2f49432b || 3.0.24-2c8ecb455 - 3.0.24-dd71d8a86 || 3.0.25-0699fb747 - 3.0.25-a6c9aee5a || 3.0.26-2f2322a25 - 3.0.26-a7ab9a41b || 3.0.27-71267286 - 3.0.27-fc5122110 || 3.0.28-3833353bd - 3.0.28-f09bef843 || 3.0.29-185b23eac - 3.0.29-f1de46607 || 3.0.30-aa25d38ab || 3.0.31-776cb432d - 3.0.31-ab014c0c0 || 3.0.32-14dbebea8 - 3.0.32-ec73d59a6 || 3.0.33-6c42ea64a - 3.0.33-ae595d8db || 3.0.34-7eed3b40d || 3.0.35-439d2c9ce - 3.0.35-53001addf || 3.0.36-2d6079bc1 - 3.0.36-d2dc12c7d || 3.0.37-57e7fa441 - 3.0.37-cfe2be4c9 || 3.0.38-4420fad68 - 3.0.38-cf9aab5c8 || 3.0.39-0f07e3df5 - 3.0.39-fb19b055d || 4.0.0-049bfa0fa - 4.0.0-621b464f0 || 4.0.1-334f91bdc - 4.0.1-8d66d5ff1 || 4.0.2-547a5b988 - 4.0.2-de2ad9ca5 || 4.0.3-72a7ea10a || 4.0.4-5fccd1dde - 4.0.4-a0f9da212 || 4.0.5-3596206ed - 4.0.5-fb08a2f90 || 4.0.6-0f3ab9e61 - 4.0.6-d1ff510bb || 4.0.7-8cebf6322 - 4.0.7-e2bdc7e63 || 4.0.8-977a3c5f2 || 4.0.9-05acd0c35 - 4.0.9-7fff925bf || 4.0.10-30b53a999 || 4.0.11-19796b103 - 4.0.11-f4b950dc9 || 4.0.12-28af2ff3d - 4.0.12-e19d11093 || 4.0.13-1c3b61777 - 4.0.13-f88ec96cf || 4.0.14-1ecf0e324 - 4.0.14-ff5ee99ed || 4.1.0-2151144c3 - 4.1.0-f60bd85b0 || 4.1.2-20bfcb3f9 - 4.1.2-fd68eecf7 || 4.1.3-10b2bdf50 - 4.1.3-d1ab98294 || 4.1.4-9c3c0b22a || 4.1.5-5692f3f16 - 4.1.5-cc151e147 || 4.1.6-160a24585 - 4.1.6-ed1ad1f26 || 4.1.7-404c7824a - 4.1.7-a34745c01 || 4.1.8-08898d7df - 4.1.8-f144def15 || 4.1.9-084ad7890 - 4.1.9-ff9e5fc7c || 4.1.10-02fcf704d - 4.1.10-e86b39e5d || 4.1.11-423335b45 - 4.1.11-ef6e1851c",
+      "nodes": [
+        "node_modules/@libp2p/identify"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/interface-internal": {
+      "name": "@libp2p/interface-internal",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/peer-collections"
+      ],
+      "effects": [
+        "@libp2p/identify",
+        "@libp2p/ping",
+        "libp2p"
+      ],
+      "range": "1.2.0-1488a7371 - 2.0.0-d101aac4b || 2.0.1-21fe841f2 - 2.0.1-c628c44c5 || 2.0.2-7f7ec82ae - 2.0.2-b3272cfce || 2.0.3-c258b35af || 2.0.4-980038477 - 2.0.4-fa83ee1c7 || 2.0.5-82bd42bcf - 2.0.5-dad979f9b || 2.0.6-24fa1d5af - 2.0.6-d9c7e0f7e || 2.0.7-0d326d102 - 2.0.7-e99e8f448 || 2.0.8-3244ed086 - 2.0.8-e6b4158c6 || 2.0.9-717731e49 - 2.0.9-d34642db1 || 2.0.10-432955390 - 2.0.10-eee97c7d4 || 2.1.0-05d559f54 - 2.1.0-656db81cf || 2.1.1-06f79b646 - 2.1.1-f8da60e73 || 2.2.0-127abe24b - 2.2.0-5c4a79e5a || 2.2.1-023ea575c - 2.2.1-f4747450f || 2.2.2-06fc82da8 - 2.2.2-fe8af37a1 || 2.2.3-26313e695 - 2.2.3-d61cbacec || 2.2.4-21088c519 - 2.2.4-d72b51184 || 2.3.0-1fc0e2662 - 2.3.0-f9345a7a1 || 2.3.1-700e4c0b5 - 2.3.1-ff951f1a0 || 2.3.2-1ab50cc0d - 2.3.2-d98cc46e4 || 2.3.3-2a3cec922 - 2.3.3-a4f0db1e9 || 2.3.4-5b084e968 - 2.3.4-f465c5473 || 2.3.5-0555339ba - 2.3.5-e2f49432b || 2.3.6-2c8ecb455 - 2.3.6-dd71d8a86 || 2.3.7-0699fb747 - 2.3.7-a6c9aee5a || 2.3.8-2f2322a25 - 2.3.8-a7ab9a41b || 2.3.9-71267286 - 2.3.9-fc5122110 || 2.3.10-3833353bd - 2.3.10-f09bef843 || 2.3.11-185b23eac - 2.3.11-f1de46607 || 2.3.12-aa25d38ab || 2.3.13-776cb432d - 2.3.13-ab014c0c0 || 2.3.14-14dbebea8 - 2.3.14-ec73d59a6 || 2.3.15-6c42ea64a - 2.3.15-ae595d8db || 2.3.16-7eed3b40d || 2.3.17-2d6079bc1 - 2.3.17-d2dc12c7d || 2.3.18-4420fad68 - 2.3.18-cfe2be4c9 || 2.3.19-0f07e3df5 - 2.3.19-fb19b055d || 3.0.0-049bfa0fa - 3.0.0-621b464f0 || 3.0.1-334f91bdc - 3.0.1-8d66d5ff1 || 3.0.2-547a5b988 - 3.0.2-de2ad9ca5 || 3.0.3-72a7ea10a || 3.0.4-5fccd1dde - 3.0.4-a0f9da212 || 3.0.5-3596206ed - 3.0.5-fb08a2f90 || 3.0.6-0f3ab9e61 - 3.0.6-d1ff510bb || 3.0.7-8cebf6322 - 3.0.7-e2bdc7e63 || 3.0.8-977a3c5f2 || 3.0.9-05acd0c35 - 3.0.9-7fff925bf || 3.0.10-30b53a999 || 3.0.11-19796b103 - 3.0.11-f4b950dc9 || 3.0.12-28af2ff3d - 3.0.12-e19d11093 || 3.0.13-1c3b61777 - 3.0.13-f88ec96cf || 3.0.14-1ecf0e324 - 3.0.14-ff5ee99ed || 3.1.0-2151144c3 - 3.1.0-f60bd85b0 || 3.1.2-20bfcb3f9 - 3.1.2-fd68eecf7 || 3.1.3-10b2bdf50 - 3.1.3-d1ab98294 || 3.1.4-5692f3f16 - 3.1.4-cc151e147 || 3.1.5-160a24585 - 3.1.5-ed1ad1f26 || 3.1.6-404c7824a - 3.1.6-a34745c01",
+      "nodes": [
+        "node_modules/@libp2p/interface-internal"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/mplex": {
+      "name": "@libp2p/mplex",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/utils"
+      ],
+      "effects": [
+        "@waku/sdk"
+      ],
+      "range": "10.0.21-3bc94b403 - 10.0.21-e1923b0a7 || 10.0.22-1488a7371 - 11.0.0-d101aac4b || 11.0.1-21fe841f2 - 11.0.1-c628c44c5 || 11.0.2-7f7ec82ae - 11.0.2-b3272cfce || 11.0.3-c258b35af || 11.0.4-980038477 - 11.0.4-fa83ee1c7 || 11.0.5-82bd42bcf - 11.0.5-dad979f9b || 11.0.6-24fa1d5af - 11.0.6-d9c7e0f7e || 11.0.7-0d326d102 - 11.0.7-e99e8f448 || 11.0.8-3244ed086 - 11.0.8-e6b4158c6 || 11.0.9-717731e49 - 11.0.9-d34642db1 || 11.0.10-432955390 - 11.0.10-eee97c7d4 || 11.0.11-05d559f54 - 11.0.11-656db81cf || 11.0.12-f53f65d18 || 11.0.13-06f79b646 - 11.0.13-f8da60e73 || 11.0.14-127abe24b - 11.0.14-5c4a79e5a || 11.0.15-023ea575c - 11.0.15-d3e5a3382 || 11.0.16-20d9ba73e - 11.0.16-f4747450f || 11.0.17-06fc82da8 - 11.0.17-fe8af37a1 || 11.0.18-26313e695 - 11.0.18-d61cbacec || 11.0.19-21088c519 - 11.0.19-d72b51184 || 11.0.20-d8f003e6e || 11.0.21-2e35b6055 - 11.0.21-f9345a7a1 || 11.0.22-1fc0e2662 - 11.0.22-e7e280257 || 11.0.23-700e4c0b5 - 11.0.23-ff951f1a0 || 11.0.24-1ab50cc0d - 11.0.24-d98cc46e4 || 11.0.25-2a3cec922 - 11.0.25-a4f0db1e9 || 11.0.26-5b084e968 - 11.0.26-f465c5473 || 11.0.27-4939ef7ae - 11.0.27-e2f49432b || 11.0.28-0555339ba - 11.0.28-9acccaaed || 11.0.29-2c8ecb455 - 11.0.29-dd71d8a86 || 11.0.30-0699fb747 - 11.0.30-a6c9aee5a || 11.0.31-2f2322a25 - 11.0.31-a7ab9a41b || 11.0.32-71267286 - 11.0.32-fc5122110 || 11.0.33-3833353bd - 11.0.33-f09bef843 || 11.0.34-6f96de86c - 11.0.34-afa5c9f59 || 11.0.35-185b23eac - 11.0.35-f1de46607 || 11.0.36-aa25d38ab || 11.0.37-776cb432d - 11.0.37-ab014c0c0 || 11.0.38-14dbebea8 - 11.0.38-ec73d59a6 || 11.0.39-6c42ea64a - 11.0.39-ae595d8db || 11.0.40-7eed3b40d || 11.0.41-439d2c9ce - 11.0.41-53001addf || 11.0.42-2d6079bc1 - 11.0.42-d2dc12c7d || 11.0.43-cfe2be4c9 || 11.0.44-57e7fa441 || 11.0.45-87e5d5938 || 11.0.46-4420fad68 - 11.0.46-cf9aab5c8 || 11.0.47-0f07e3df5 - 11.0.47-fb19b055d || 12.0.0-049bfa0fa - 12.0.0-621b464f0 || 12.0.1-425a42cdd - 12.0.1-71e8ee163 || 12.0.2-334f91bdc - 12.0.2-8d66d5ff1 || 12.0.3-547a5b988 - 12.0.3-de2ad9ca5 || 12.0.4-72a7ea10a || 12.0.5-5fccd1dde - 12.0.5-a0f9da212 || 12.0.6-3596206ed - 12.0.6-fb08a2f90 || 12.0.7-0f3ab9e61 - 12.0.7-d1ff510bb || 12.0.8-8cebf6322 - 12.0.8-e2bdc7e63 || 12.0.9-977a3c5f2 || 12.0.10-05acd0c35 - 12.0.10-7fff925bf || 12.0.11-30b53a999 || 12.0.12-19796b103 - 12.0.12-f4b950dc9 || 12.0.13-28af2ff3d - 12.0.13-e19d11093 || 12.0.14-1c3b61777 - 12.0.14-f88ec96cf || 12.0.15-1ecf0e324 - 12.0.15-ff5ee99ed || 12.0.16-2151144c3 - 12.0.16-f60bd85b0 || 12.0.18-20bfcb3f9 - 12.0.18-fd68eecf7 || 12.0.19-10b2bdf50 - 12.0.19-d1ab98294 || 12.0.20-15eeedba1 - 12.0.20-bd9e02dad || 12.0.21-5692f3f16 - 12.0.21-cc151e147 || 12.0.22-3574648c3 - 12.0.22-ed1ad1f26 || 12.0.23-160a24585 - 12.0.23-b7c6dc0f2",
+      "nodes": [
+        "node_modules/@libp2p/mplex"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/peer-collections": {
+      "name": "@libp2p/peer-collections",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/utils"
+      ],
+      "effects": [
+        "@libp2p/interface-internal",
+        "@libp2p/peer-store",
+        "libp2p"
+      ],
+      "range": "5.2.0-1488a7371 - 6.0.0-d101aac4b || 6.0.1-21fe841f2 - 6.0.1-c628c44c5 || 6.0.2-7f7ec82ae - 6.0.2-b3272cfce || 6.0.3-c258b35af || 6.0.4-980038477 - 6.0.4-fa83ee1c7 || 6.0.5-82bd42bcf - 6.0.5-dad979f9b || 6.0.6-24fa1d5af - 6.0.6-d9c7e0f7e || 6.0.7-0d326d102 - 6.0.7-e99e8f448 || 6.0.8-3244ed086 - 6.0.8-e6b4158c6 || 6.0.9-717731e49 - 6.0.9-d34642db1 || 6.0.10-432955390 - 6.0.10-eee97c7d4 || 6.0.11-05d559f54 - 6.0.11-656db81cf || 6.0.12-06f79b646 - 6.0.12-f8da60e73 || 6.0.13-023ea575c - 6.0.13-f4747450f || 6.0.14-06fc82da8 - 6.0.14-fe8af37a1 || 6.0.15-26313e695 - 6.0.15-d61cbacec || 6.0.16-21088c519 - 6.0.16-d72b51184 || 6.0.17-1fc0e2662 - 6.0.17-ff951f1a0 || 6.0.18-1ab50cc0d - 6.0.18-d98cc46e4 || 6.0.19-2a3cec922 - 6.0.19-a4f0db1e9 || 6.0.20-5b084e968 - 6.0.20-f465c5473 || 6.0.21-0555339ba - 6.0.21-e2f49432b || 6.0.22-2c8ecb455 - 6.0.22-dd71d8a86 || 6.0.23-0699fb747 - 6.0.23-a6c9aee5a || 6.0.24-2f2322a25 - 6.0.24-a7ab9a41b || 6.0.25-71267286 - 6.0.25-fc5122110 || 6.0.26-3833353bd - 6.0.26-f09bef843 || 6.0.27-185b23eac - 6.0.27-f1de46607 || 6.0.28-aa25d38ab || 6.0.29-776cb432d - 6.0.29-ab014c0c0 || 6.0.30-14dbebea8 - 6.0.30-ec73d59a6 || 6.0.31-6c42ea64a - 6.0.31-ae595d8db || 6.0.32-7eed3b40d || 6.0.33-2d6079bc1 - 6.0.33-d2dc12c7d || 6.0.34-4420fad68 - 6.0.34-cfe2be4c9 || 6.0.35-0f07e3df5 - 6.0.35-fb19b055d || 7.0.0-049bfa0fa - 7.0.0-621b464f0 || 7.0.1-334f91bdc - 7.0.1-8d66d5ff1 || 7.0.2-547a5b988 - 7.0.2-de2ad9ca5 || 7.0.3-72a7ea10a || 7.0.4-5fccd1dde - 7.0.4-a0f9da212 || 7.0.5-3596206ed - 7.0.5-fb08a2f90 || 7.0.6-0f3ab9e61 - 7.0.6-d1ff510bb || 7.0.7-8cebf6322 - 7.0.7-e2bdc7e63 || 7.0.8-977a3c5f2 || 7.0.9-05acd0c35 - 7.0.9-7fff925bf || 7.0.10-30b53a999 || 7.0.11-19796b103 - 7.0.11-f4b950dc9 || 7.0.12-28af2ff3d - 7.0.12-e19d11093 || 7.0.13-1c3b61777 - 7.0.13-f88ec96cf || 7.0.14-1ecf0e324 - 7.0.14-ff5ee99ed || 7.0.15-2151144c3 - 7.0.15-f60bd85b0 || 7.0.17-500287203 - 7.0.17-fd68eecf7 || 7.0.18-10b2bdf50 - 7.0.18-d1ab98294 || 7.0.19-5692f3f16 - 7.0.19-cc151e147 || 7.0.20-160a24585 - 7.0.20-ed1ad1f26 || 7.0.21-404c7824a - 7.0.21-a34745c01",
+      "nodes": [
+        "node_modules/@libp2p/peer-collections"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/peer-id-factory": {
+      "name": "@libp2p/peer-id-factory",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/crypto"
+      ],
+      "effects": [
+        "libp2p"
+      ],
+      "range": ">=0.2.0",
+      "nodes": [
+        "node_modules/@libp2p/peer-id-factory"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/peer-record": {
+      "name": "@libp2p/peer-record",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/crypto",
+        "@libp2p/utils"
+      ],
+      "effects": [
+        "@libp2p/identify",
+        "@libp2p/peer-store"
+      ],
+      "range": "<=8.0.0-d101aac4b || 8.0.1-21fe841f2 - 8.0.1-c628c44c5 || 8.0.2-7f7ec82ae - 8.0.2-b3272cfce || 8.0.3-c258b35af || 8.0.4-980038477 - 8.0.4-fa83ee1c7 || 8.0.5-82bd42bcf - 8.0.5-dad979f9b || 8.0.6-24fa1d5af - 8.0.6-d9c7e0f7e || 8.0.7-0d326d102 - 8.0.7-e99e8f448 || 8.0.8-3244ed086 - 8.0.8-e6b4158c6 || 8.0.9-717731e49 - 8.0.9-d34642db1 || 8.0.10-432955390 - 8.0.10-eee97c7d4 || 8.0.11-05d559f54 - 8.0.11-656db81cf || 8.0.12-06f79b646 - 8.0.12-f8da60e73 || 8.0.13-023ea575c - 8.0.13-f4747450f || 8.0.14-06fc82da8 - 8.0.14-fe8af37a1 || 8.0.15-26313e695 - 8.0.15-d61cbacec || 8.0.16-21088c519 - 8.0.16-d72b51184 || 8.0.17-1fc0e2662 - 8.0.17-ff951f1a0 || 8.0.18-1ab50cc0d - 8.0.18-d98cc46e4 || 8.0.19-2a3cec922 - 8.0.19-a4f0db1e9 || 8.0.20-5b084e968 - 8.0.20-f465c5473 || 8.0.21-0555339ba - 8.0.21-e2f49432b || 8.0.22-2c8ecb455 - 8.0.22-dd71d8a86 || 8.0.23-0699fb747 - 8.0.23-a6c9aee5a || 8.0.24-2f2322a25 - 8.0.24-a7ab9a41b || 8.0.25-71267286 - 8.0.25-fc5122110 || 8.0.26-3833353bd - 8.0.26-f09bef843 || 8.0.27-185b23eac - 8.0.27-f1de46607 || 8.0.28-aa25d38ab || 8.0.29-776cb432d - 8.0.29-ab014c0c0 || 8.0.30-14dbebea8 - 8.0.30-ec73d59a6 || 8.0.31-6c42ea64a - 8.0.31-ae595d8db || 8.0.32-7eed3b40d || 8.0.33-2d6079bc1 - 8.0.33-d2dc12c7d || 8.0.34-4420fad68 - 8.0.34-cfe2be4c9 || 8.0.35-0f07e3df5 - 8.0.35-fb19b055d || 9.0.0-049bfa0fa - 9.0.0-621b464f0 || 9.0.1-334f91bdc - 9.0.1-de2ad9ca5 || 9.0.2-72a7ea10a || 9.0.3-0f3ab9e61 - 9.0.3-fb08a2f90 || 9.0.4-05acd0c35 - 9.0.4-e2bdc7e63 || 9.0.5-19796b103 - 9.0.5-f88ec96cf || 9.0.6-1ecf0e324 - 9.0.6-ff5ee99ed || 9.0.7-2151144c3 - 9.0.7-f60bd85b0 || 9.0.9-500287203 - 9.0.9-fd68eecf7 || 9.0.10-160a24585 - 9.0.10-ed1ad1f26 || 9.0.11-404c7824a - 9.0.11-a34745c01 || 9.0.12-08898d7df - 9.0.12-f144def15 || 9.0.13-02fcf704d - 9.0.13-ff9e5fc7c || 9.0.14-423335b45 - 9.0.14-ef6e1851c",
+      "nodes": [
+        "node_modules/@libp2p/peer-record"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/peer-store": {
+      "name": "@libp2p/peer-store",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/peer-collections",
+        "@libp2p/peer-record",
+        {
+          "source": 1235339,
+          "name": "@libp2p/peer-store",
+          "dependency": "@libp2p/peer-store",
+          "title": "libp2p: PeerStore accepts attacker-signed PeerRecords for a victim peer ID and stores certified attacker addresses",
+          "url": "https://github.com/advisories/GHSA-vrf4-mx87-p53w",
+          "severity": "high",
+          "cwe": [
+            "CWE-290",
+            "CWE-345"
+          ],
+          "cvss": {
+            "score": 8.2,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:L"
+          },
+          "range": ">=8.0.0 <12.0.24"
+        }
+      ],
+      "effects": [
+        "libp2p"
+      ],
+      "range": "<=12.0.24-e86b39e5d || 12.0.25-423335b45 - 12.0.25-ef6e1851c",
+      "nodes": [
+        "node_modules/@libp2p/peer-store",
+        "node_modules/@waku/discovery/node_modules/@libp2p/peer-store",
+        "node_modules/@waku/sdk/node_modules/@libp2p/peer-store"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/ping": {
+      "name": "@libp2p/ping",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/crypto",
+        "@libp2p/interface-internal"
+      ],
+      "effects": [
+        "@waku/core",
+        "@waku/sdk"
+      ],
+      "range": "<=2.0.0-d101aac4b || 2.0.1-21fe841f2 - 2.0.1-c628c44c5 || 2.0.2-7f7ec82ae - 2.0.2-b3272cfce || 2.0.3-c258b35af || 2.0.4-980038477 - 2.0.4-fa83ee1c7 || 2.0.5-82bd42bcf - 2.0.5-dad979f9b || 2.0.6-24fa1d5af - 2.0.6-d9c7e0f7e || 2.0.7-0d326d102 - 2.0.7-e99e8f448 || 2.0.8-3244ed086 - 2.0.8-e6b4158c6 || 2.0.9-717731e49 - 2.0.9-d34642db1 || 2.0.10-432955390 - 2.0.10-eee97c7d4 || 2.0.11-05d559f54 - 2.0.11-656db81cf || 2.0.12-06f79b646 - 2.0.12-f8da60e73 || 2.0.13-127abe24b - 2.0.13-5c4a79e5a || 2.0.14-023ea575c - 2.0.14-f4747450f || 2.0.15-06fc82da8 - 2.0.15-fe8af37a1 || 2.0.16-26313e695 - 2.0.16-d61cbacec || 2.0.17-21088c519 - 2.0.17-d72b51184 || 2.0.18-1fc0e2662 - 2.0.18-f9345a7a1 || 2.0.19-700e4c0b5 - 2.0.19-ff951f1a0 || 2.0.20-1ab50cc0d - 2.0.20-d98cc46e4 || 2.0.21-2a3cec922 - 2.0.21-a4f0db1e9 || 2.0.22-5b084e968 - 2.0.22-f465c5473 || 2.0.23-0555339ba - 2.0.23-e2f49432b || 2.0.24-2c8ecb455 - 2.0.24-dd71d8a86 || 2.0.25-0699fb747 - 2.0.25-a6c9aee5a || 2.0.26-2f2322a25 - 2.0.26-a7ab9a41b || 2.0.27-71267286 - 2.0.27-fc5122110 || 2.0.28-3833353bd - 2.0.28-f09bef843 || 2.0.29-185b23eac - 2.0.29-f1de46607 || 2.0.30-aa25d38ab || 2.0.31-776cb432d - 2.0.31-ab014c0c0 || 2.0.32-14dbebea8 - 2.0.32-ec73d59a6 || 2.0.33-6c42ea64a - 2.0.33-ae595d8db || 2.0.34-7eed3b40d || 2.0.35-2d6079bc1 - 2.0.35-d2dc12c7d || 2.0.36-4420fad68 - 2.0.36-cfe2be4c9 || 2.0.37-0f07e3df5 - 2.0.37-fb19b055d || 3.0.0-049bfa0fa - 3.0.0-621b464f0 || 3.0.1-334f91bdc - 3.0.1-8d66d5ff1 || 3.0.2-547a5b988 - 3.0.2-de2ad9ca5 || 3.0.3-72a7ea10a || 3.0.4-5fccd1dde - 3.0.4-a0f9da212 || 3.0.5-3596206ed - 3.0.5-fb08a2f90 || 3.0.6-0f3ab9e61 - 3.0.6-d1ff510bb || 3.0.7-8cebf6322 - 3.0.7-e2bdc7e63 || 3.0.8-977a3c5f2 || 3.0.9-05acd0c35 - 3.0.9-7fff925bf || 3.0.10-30b53a999 || 3.0.11-19796b103 - 3.0.11-f4b950dc9 || 3.0.12-28af2ff3d - 3.0.12-e19d11093 || 3.0.13-1c3b61777 - 3.0.13-f88ec96cf || 3.0.14-1ecf0e324 - 3.0.14-ff5ee99ed || 3.1.0-2151144c3 - 3.1.0-f60bd85b0 || 3.1.2-20bfcb3f9 - 3.1.2-fd68eecf7 || 3.1.3-10b2bdf50 - 3.1.3-d1ab98294 || 3.1.4-5692f3f16 - 3.1.4-cc151e147 || 3.1.5-160a24585 - 3.1.5-ed1ad1f26 || 3.1.6-404c7824a - 3.1.6-a34745c01",
+      "nodes": [
+        "node_modules/@libp2p/ping"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/utils": {
+      "name": "@libp2p/utils",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/crypto"
+      ],
+      "effects": [
+        "@libp2p/mplex",
+        "@libp2p/peer-collections",
+        "@libp2p/peer-record",
+        "@libp2p/websockets",
+        "libp2p"
+      ],
+      "range": "5.4.0-1488a7371 - 6.0.0-d101aac4b || 6.0.1-21fe841f2 - 6.0.1-c628c44c5 || 6.0.2-7f7ec82ae - 6.0.2-b3272cfce || 6.0.3-c258b35af || 6.0.4-980038477 - 6.0.4-fa83ee1c7 || 6.0.5-82bd42bcf - 6.0.5-dad979f9b || 6.0.6-24fa1d5af - 6.0.6-d9c7e0f7e || 6.1.0-0d326d102 - 6.1.0-e99e8f448 || 6.1.1-3244ed086 - 6.1.1-e6b4158c6 || 6.1.2-717731e49 - 6.1.2-d34642db1 || 6.1.3-432955390 - 6.1.3-eee97c7d4 || 6.2.0-05d559f54 - 6.2.0-656db81cf || 6.2.1-06f79b646 - 6.2.1-f8da60e73 || 6.3.0-023ea575c - 6.3.0-f4747450f || 6.3.1-06fc82da8 - 6.3.1-fe8af37a1 || 6.4.0-26313e695 - 6.4.0-d61cbacec || 6.5.0-21088c519 - 6.5.0-d72b51184 || 6.5.1-1fc0e2662 - 6.5.1-ff951f1a0 || 6.5.2-1ab50cc0d - 6.5.2-d98cc46e4 || 6.5.3-2a3cec922 - 6.5.3-a4f0db1e9 || 6.5.4-5b084e968 - 6.5.4-f465c5473 || 6.5.5-0555339ba - 6.5.5-e2f49432b || 6.5.6-2c8ecb455 - 6.5.6-dd71d8a86 || 6.5.7-0699fb747 - 6.5.7-a6c9aee5a || 6.5.8-2f2322a25 - 6.5.8-a7ab9a41b || 6.6.0-71267286 - 6.6.0-fc5122110 || 6.6.1-3833353bd - 6.6.1-f09bef843 || 6.6.2-185b23eac - 6.6.2-f1de46607 || 6.6.3-aa25d38ab || 6.6.4-776cb432d - 6.6.4-ab014c0c0 || 6.6.5-14dbebea8 - 6.6.5-ec73d59a6 || 6.6.6-6c42ea64a - 6.6.6-ae595d8db || 6.6.7-7eed3b40d || 6.7.0-2d6079bc1 - 6.7.0-d2dc12c7d || 6.7.1-4420fad68 - 6.7.1-cfe2be4c9 || 6.7.2-0f07e3df5 - 6.7.2-fb19b055d || 7.0.0-049bfa0fa - 7.0.0-621b464f0 || 7.0.1-334f91bdc - 7.0.1-8d66d5ff1 || 7.0.2-547a5b988 - 7.0.2-de2ad9ca5 || 7.0.3-72a7ea10a || 7.0.4-5fccd1dde - 7.0.4-a0f9da212 || 7.0.5-3596206ed - 7.0.5-fb08a2f90 || 7.0.6-0f3ab9e61 - 7.0.6-d1ff510bb || 7.0.7-8cebf6322 - 7.0.7-e2bdc7e63 || 7.0.8-977a3c5f2 || 7.0.9-05acd0c35 - 7.0.9-7fff925bf || 7.0.10-30b53a999 || 7.0.11-19796b103 - 7.0.11-f4b950dc9 || 7.0.12-28af2ff3d - 7.0.12-e19d11093 || 7.0.13-1c3b61777 - 7.0.13-f88ec96cf || 7.0.14-1ecf0e324 - 7.0.14-ff5ee99ed || 7.0.15-2151144c3 - 7.0.15-f60bd85b0 || 7.0.17-500287203 - 7.0.17-fd68eecf7 || 7.1.0-10b2bdf50 - 7.1.0-d1ab98294 || 7.2.0-5692f3f16 - 7.2.0-cc151e147 || 7.2.1-160a24585 - 7.2.1-ed1ad1f26 || 7.2.2-404c7824a - 7.2.2-a34745c01",
+      "nodes": [
+        "node_modules/@libp2p/utils"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@libp2p/websockets": {
+      "name": "@libp2p/websockets",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/utils"
+      ],
+      "effects": [
+        "@waku/sdk"
+      ],
+      "range": "8.0.21-3bc94b403 - 8.0.21-e1923b0a7 || 8.0.22-1488a7371 - 9.0.0-d101aac4b || 9.0.1-21fe841f2 - 9.0.1-c628c44c5 || 9.0.2-7f7ec82ae - 9.0.2-b3272cfce || 9.0.3-c258b35af || 9.0.4-980038477 - 9.0.4-fa83ee1c7 || 9.0.5-82bd42bcf - 9.0.5-dad979f9b || 9.0.6-24fa1d5af - 9.0.6-d9c7e0f7e || 9.0.7-0d326d102 - 9.0.7-e99e8f448 || 9.0.8-3244ed086 - 9.0.8-e6b4158c6 || 9.0.9-717731e49 - 9.0.9-d34642db1 || 9.0.10-a5cd8cfbe || 9.0.11-432955390 - 9.0.11-eee97c7d4 || 9.0.12-05d559f54 - 9.0.12-656db81cf || 9.0.13-06f79b646 - 9.0.13-f8da60e73 || 9.1.0-023ea575c - 9.1.0-f4747450f || 9.1.1-20d9ba73e - 9.1.1-abe9bd154 || 9.1.2-06fc82da8 - 9.1.2-fe8af37a1 || 9.1.3-26313e695 - 9.1.3-d61cbacec || 9.1.4-21088c519 - 9.1.4-d72b51184 || 9.1.5-1fc0e2662 - 9.1.5-ff951f1a0 || 9.2.0-1ab50cc0d - 9.2.0-d98cc46e4 || 9.2.1-2a3cec922 - 9.2.1-a4f0db1e9 || 9.2.2-5b084e968 - 9.2.2-f465c5473 || 9.2.3-0555339ba - 9.2.3-e2f49432b || 9.2.4-3d9b07c34 - 9.2.4-9acccaaed || 9.2.5-2c8ecb455 - 9.2.5-dd71d8a86 || 9.2.6-0699fb747 - 9.2.6-a6c9aee5a || 9.2.7-2f2322a25 - 9.2.7-a7ab9a41b || 9.2.8-71267286 - 9.2.8-fc5122110 || 9.2.9-3833353bd - 9.2.9-f09bef843 || 9.2.10-185b23eac - 9.2.10-f1de46607 || 9.2.11-aa25d38ab || 9.2.12-776cb432d - 9.2.12-ab014c0c0 || 9.2.13-14dbebea8 - 9.2.13-ec73d59a6 || 9.2.14-6c42ea64a - 9.2.14-ae595d8db || 9.2.15-7eed3b40d || 9.2.16-2d6079bc1 - 9.2.16-d2dc12c7d || 9.2.17-57e7fa441 - 9.2.17-cfe2be4c9 || 9.2.18-4420fad68 - 9.2.18-cf9aab5c8 || 9.2.19-0f07e3df5 - 9.2.19-fb19b055d || 10.0.0-049bfa0fa - 10.0.0-621b464f0 || 10.0.1-39e2e541a - 10.0.1-8543df06b || 10.0.2-334f91bdc - 10.0.2-8d66d5ff1 || 10.0.3-547a5b988 - 10.0.3-de2ad9ca5 || 10.0.4-72a7ea10a || 10.0.5-5fccd1dde - 10.0.5-a0f9da212 || 10.0.6-3596206ed - 10.0.6-fb08a2f90 || 10.0.7-0f3ab9e61 - 10.0.7-d1ff510bb || 10.0.8-d447a9944 - 10.1.0-e2bdc7e63 || 10.1.1-977a3c5f2 || 10.1.2-05acd0c35 - 10.1.2-7fff925bf || 10.1.3-30b53a999 || 10.1.4-19796b103 - 10.1.4-f4b950dc9 || 10.1.5-28af2ff3d - 10.1.5-e19d11093 || 10.1.6-1c3b61777 - 10.1.6-f88ec96cf || 10.1.7-1ecf0e324 - 10.1.7-ff5ee99ed || 10.1.8-2151144c3 - 10.1.8-f60bd85b0 || 10.1.10-500287203 - 10.1.10-fd68eecf7 || 10.1.11-10b2bdf50 - 10.1.11-d1ab98294 || 10.1.12-5692f3f16 - 10.1.12-cc151e147 || 10.1.13-160a24585 - 10.1.13-ed1ad1f26 || 10.1.14-404c7824a - 10.1.14-a34745c01",
+      "nodes": [
+        "node_modules/@libp2p/websockets"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@playwright/test": {
+      "name": "@playwright/test",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        "playwright"
+      ],
+      "effects": [],
+      "range": "0.9.7 - 0.1112.0-alpha2 || 1.38.0-alpha-1692262648000 - 1.55.1-beta-1758616458000",
+      "nodes": [
+        "node_modules/@playwright/test"
+      ],
+      "fixAvailable": true
+    },
+    "@vitest/mocker": {
+      "name": "@vitest/mocker",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1193684,
+          "name": "@vitest/mocker",
+          "dependency": "@vitest/mocker",
+          "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+          "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22"
+          ],
+          "cvss": {
+            "score": 5.9,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+          },
+          "range": ">=2.1.0 <4.1.11"
+        },
+        {
+          "source": 1242767,
+          "name": "@vitest/mocker",
+          "dependency": "@vitest/mocker",
+          "title": "Vitest: Code injection via unauthenticated manual mock registration",
+          "url": "https://github.com/advisories/GHSA-qxg6-89mg-rqv8",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-94",
+            "CWE-116",
+            "CWE-306"
+          ],
+          "cvss": {
+            "score": 4.7,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:L/A:N"
+          },
+          "range": ">=2.1.0-beta.7 <4.1.12"
+        },
+        "vite"
+      ],
+      "effects": [
+        "vitest"
+      ],
+      "range": "<=4.1.11",
+      "nodes": [
+        "node_modules/vitest/node_modules/@vitest/mocker"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    "@waku/core": {
+      "name": "@waku/core",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/ping",
+        "@waku/enr",
+        "libp2p",
+        "uuid"
+      ],
+      "effects": [
+        "@waku/discovery",
+        "@waku/sdk"
+      ],
+      "range": "*",
+      "nodes": [
+        "node_modules/@waku/discovery/node_modules/@waku/core",
+        "node_modules/@waku/sdk/node_modules/@waku/core"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@waku/discovery": {
+      "name": "@waku/discovery",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@waku/core",
+        "@waku/enr"
+      ],
+      "effects": [
+        "@waku/sdk",
+        "trystero"
+      ],
+      "range": "*",
+      "nodes": [
+        "node_modules/@waku/discovery"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@waku/enr": {
+      "name": "@waku/enr",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/crypto"
+      ],
+      "effects": [
+        "@waku/core",
+        "@waku/discovery"
+      ],
+      "range": "*",
+      "nodes": [
+        "node_modules/@waku/enr"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "@waku/sdk": {
+      "name": "@waku/sdk",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@chainsafe/libp2p-noise",
+        "@libp2p/identify",
+        "@libp2p/mplex",
+        "@libp2p/ping",
+        "@libp2p/websockets",
+        "@waku/core",
+        "@waku/discovery",
+        "libp2p"
+      ],
+      "effects": [
+        "trystero"
+      ],
+      "range": "*",
+      "nodes": [
+        "node_modules/@waku/sdk"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "esbuild": {
+      "name": "esbuild",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1102341,
+          "name": "esbuild",
+          "dependency": "esbuild",
+          "title": "esbuild enables any website to send any requests to the development server and read the response",
+          "url": "https://github.com/advisories/GHSA-67mh-4wv8-2f99",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-346"
+          ],
+          "cvss": {
+            "score": 5.3,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N"
+          },
+          "range": "<=0.24.2"
+        }
+      ],
+      "effects": [
+        "vite"
+      ],
+      "range": "<=0.24.2",
+      "nodes": [
+        "node_modules/vite-node/node_modules/esbuild",
+        "node_modules/vitest/node_modules/esbuild"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    "firebase": {
+      "name": "firebase",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@firebase/firestore",
+        "@firebase/firestore-compat"
+      ],
+      "effects": [
+        "trystero"
+      ],
+      "range": "0.900.22 || 6.0.2-0 - 6.0.2-canary.42eae23 || 6.0.3-0 - 6.0.4-canary.bc4a844 || 7.9.1-0 - 7.9.1-canary.0396117e || 7.13.2-0 - 7.13.2-canary.ce3addba || 7.14.0-0 - 7.15.1 || 8.10.0-20217172214 - 8.10.0-canary.f40c0db53 || 9.0.0-20217250818 - 9.0.0-canary.d0d3acb10 || 9.0.1-2021727231341 - 9.0.1-canary.e039e1472 || 9.0.2-2021891633 - 9.0.2-canary.ff9baf70c || 9.0.3-202181503543 - 9.1.0-canary.f7d8324a1 || 9.1.1-2021830195733 - 9.1.1-canary.e70de6201 || 9.1.2-20219523556 - 9.1.2-canary.fc1d36497 || 9.13.1-20221108184443 - 9.14.0-canary.fde5adf63 || 9.15.0-20221206221533 - 13.4.0",
+      "nodes": [
+        "node_modules/firebase"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "libp2p": {
+      "name": "libp2p",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        "@libp2p/crypto",
+        "@libp2p/interface-internal",
+        "@libp2p/peer-collections",
+        "@libp2p/peer-id-factory",
+        "@libp2p/peer-store",
+        "@libp2p/utils"
+      ],
+      "effects": [
+        "@waku/core",
+        "@waku/sdk",
+        "trystero"
+      ],
+      "range": "0.36.2-1473044 - 0.36.2-fab4f13 || 0.37.0-1f5d5c2 - 3.0.0-621b464f0 || 3.0.1-425a42cdd - 3.0.1-71e8ee163 || 3.0.2-334f91bdc - 3.0.2-8d66d5ff1 || 3.0.3-547a5b988 - 3.0.3-de2ad9ca5 || 3.0.4-72a7ea10a || 3.0.5-5fccd1dde - 3.0.5-a0f9da212 || 3.0.6-3596206ed - 3.0.6-fb08a2f90 || 3.0.7-0f3ab9e61 - 3.0.7-d1ff510bb || 3.1.0-8cebf6322 - 3.1.0-e2bdc7e63 || 3.1.1-977a3c5f2 || 3.1.2-05acd0c35 - 3.1.2-7fff925bf || 3.1.3-30b53a999 || 3.1.4-19796b103 - 3.1.4-f4b950dc9 || 3.1.5-28af2ff3d - 3.1.5-e19d11093 || 3.1.6-1c3b61777 - 3.1.6-f88ec96cf || 3.1.7-1ecf0e324 - 3.1.7-ff5ee99ed || 3.2.0-2151144c3 - 3.2.0-f60bd85b0 || 3.2.2-20bfcb3f9 - 3.2.2-fd68eecf7 || 3.2.3-10b2bdf50 - 3.2.3-d1ab98294 || 3.2.4-15eeedba1 - 3.2.4-bd9e02dad || 3.3.0-5692f3f16 - 3.3.0-cc151e147 || 3.3.1-3574648c3 - 3.3.1-ed1ad1f26 || 3.3.2-160a24585 - 3.3.2-b7c6dc0f2 || 3.3.3-404c7824a - 3.3.3-a34745c01 || 3.3.4-08898d7df - 3.3.4-f144def15 || 3.3.5-084ad7890 - 3.3.5-ff9e5fc7c || 3.3.6-02fcf704d - 3.3.6-e86b39e5d || 3.3.7-423335b45 - 3.3.7-ef6e1851c",
+      "nodes": [
+        "node_modules/@waku/discovery/node_modules/libp2p",
+        "node_modules/@waku/sdk/node_modules/libp2p",
+        "node_modules/libp2p"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "playwright": {
+      "name": "playwright",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1109208,
+          "name": "playwright",
+          "dependency": "playwright",
+          "title": "Playwright downloads and installs browsers without verifying the authenticity of the SSL certificate",
+          "url": "https://github.com/advisories/GHSA-7mvr-c777-76hp",
+          "severity": "high",
+          "cwe": [
+            "CWE-347"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<1.55.1"
+        }
+      ],
+      "effects": [
+        "@playwright/test"
+      ],
+      "range": "<1.55.1",
+      "nodes": [
+        "node_modules/playwright"
+      ],
+      "fixAvailable": true
+    },
+    "tinypool": {
+      "name": "tinypool",
+      "severity": "critical",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1241260,
+          "name": "tinypool",
+          "dependency": "tinypool",
+          "title": "Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution",
+          "url": "https://github.com/advisories/GHSA-5gmw-xhrv-c9v3",
+          "severity": "critical",
+          "cwe": [
+            "CWE-1321"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=2.1.0"
+        },
+        {
+          "source": 1241261,
+          "name": "tinypool",
+          "dependency": "tinypool",
+          "title": "Tinypool: Prototype Pollution Gadget to RCE in run() options",
+          "url": "https://github.com/advisories/GHSA-85c8-ppgw-ccpr",
+          "severity": "critical",
+          "cwe": [
+            "CWE-94",
+            "CWE-1321"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<2.1.2"
+        }
+      ],
+      "effects": [
+        "vitest"
+      ],
+      "range": "<=2.1.1",
+      "nodes": [
+        "node_modules/tinypool"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    "trystero": {
+      "name": "trystero",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        "@waku/discovery",
+        "@waku/sdk",
+        "firebase",
+        "libp2p"
+      ],
+      "effects": [],
+      "range": "0.15.2 - 0.22.0",
+      "nodes": [
+        "node_modules/trystero"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "uuid": {
+      "name": "uuid",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1119441,
+          "name": "uuid",
+          "dependency": "uuid",
+          "title": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
+          "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-787",
+            "CWE-1285"
+          ],
+          "cvss": {
+            "score": 7.5,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+          },
+          "range": "<11.1.1"
+        }
+      ],
+      "effects": [
+        "@waku/core"
+      ],
+      "range": "<11.1.1",
+      "nodes": [
+        "node_modules/uuid"
+      ],
+      "fixAvailable": {
+        "name": "trystero",
+        "version": "0.27.0",
+        "isSemVerMajor": true
+      }
+    },
+    "vite": {
+      "name": "vite",
+      "severity": "critical",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1116229,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "Vite Vulnerable to Path Traversal in Optimized Deps `.map` Handling",
+          "url": "https://github.com/advisories/GHSA-4w7w-66w2-5vf9",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22",
+            "CWE-200"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=6.4.1"
+        },
+        {
+          "source": 1120784,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows",
+          "url": "https://github.com/advisories/GHSA-v6wh-96g9-6wx3",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-73",
+            "CWE-522"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=6.4.2"
+        },
+        {
+          "source": 1242622,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "launch-editor: escapeCmdArgs() omits % escaping on Windows",
+          "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-78"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=6.4.3"
+        },
+        {
+          "source": 1242651,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors",
+          "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-88"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=6.4.3"
+        },
+        {
+          "source": 1242658,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
+          "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+          "severity": "high",
+          "cwe": [
+            "CWE-77"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=6.4.3"
+        },
+        {
+          "source": 1242724,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "Vite: Cross origin script execution through Vite custom middleware",
+          "url": "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+          "severity": "low",
+          "cwe": [
+            "CWE-80"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=6.4.3"
+        },
+        {
+          "source": 1242730,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine",
+          "url": "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22",
+            "CWE-284"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=6.4.3"
+        },
+        {
+          "source": 1243432,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "vite: `server.fs.deny` bypass on Windows alternate paths",
+          "url": "https://github.com/advisories/GHSA-fx2h-pf6j-xcff",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22",
+            "CWE-200"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=6.4.2"
+        },
+        {
+          "source": 1253286,
+          "name": "vite",
+          "dependency": "vite",
+          "title": "Vite: Network-exposed development server permits remote code execution",
+          "url": "https://github.com/advisories/GHSA-p4f5-76q4-ffq7",
+          "severity": "critical",
+          "cwe": [
+            "CWE-116"
+          ],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=4.0.0 <6.4.6"
+        },
+        "esbuild"
+      ],
+      "effects": [
+        "@vitest/mocker",
+        "vite-node",
+        "vitest"
+      ],
+      "range": "<=6.4.5",
+      "nodes": [
+        "node_modules/vite-node/node_modules/vite",
+        "node_modules/vitest/node_modules/vite"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    "vite-node": {
+      "name": "vite-node",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        "vite"
+      ],
+      "effects": [
+        "vitest"
+      ],
+      "range": "<=2.2.0-beta.2",
+      "nodes": [
+        "node_modules/vite-node"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    "vitest": {
+      "name": "vitest",
+      "severity": "critical",
+      "isDirect": true,
+      "via": [
+        "@vitest/mocker",
+        {
+          "source": 1139528,
+          "name": "vitest",
+          "dependency": "vitest",
+          "title": "When Vitest UI server is listening, arbitrary file can be read and executed",
+          "url": "https://github.com/advisories/GHSA-5xrq-8626-4rwp",
+          "severity": "critical",
+          "cwe": [
+            "CWE-22",
+            "CWE-862"
+          ],
+          "cvss": {
+            "score": 9.8,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          },
+          "range": "<3.2.6"
+        },
+        {
+          "source": 1193683,
+          "name": "vitest",
+          "dependency": "vitest",
+          "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+          "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22"
+          ],
+          "cvss": {
+            "score": 5.9,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+          },
+          "range": ">=2.1.0 <4.1.11"
+        },
+        "tinypool",
+        "vite",
+        "vite-node"
+      ],
+      "effects": [],
+      "range": "<=4.1.10",
+      "nodes": [
+        "node_modules/vitest"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 4,
+      "high": 24,
+      "critical": 3,
+      "total": 31
+    },
+    "dependencies": {
+      "prod": 388,
+      "dev": 318,
+      "optional": 105,
+      "peer": 5,
+      "peerOptional": 0,
+      "total": 710
+    }
+  }
+}
