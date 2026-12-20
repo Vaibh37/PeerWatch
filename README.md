@@ -1,0 +1,110 @@
+# PeerWatch
+
+Zero-login, zero-backend, 100% client-side peer-to-peer watch party built for two people watching together across different cities, Wi-Fi networks, and 4G/5G mobile data.
+
+## Key Capabilities
+
+- **Secure Room Invitations:** Generates a 128-bit cryptographic secret (`crypto.getRandomValues`) paired with a 4-character human-readable code (`#K7X2.<base64url_secret>`). Secrets remain exclusively in the URL fragment (`#`) and are never sent to any HTTP server. Trystero room IDs are derived via SHA-256 and signaling is end-to-end encrypted using the secret as the room password.
+- **Runtime P2P Validation & Host Epochs:** Every incoming Trystero message (`pw-sync`, `pw-source`, `pw-state-req`, `pw-presence`, `pw-chat`, `pw-react`) passes through strict runtime schema validation (`src/lib/p2pValidation.ts`) before touching application state. Monotonic `hostEpoch` values increment on failover so stale/reconnecting prior hosts can never overwrite the active host's state.
+- **Three Video Modes:**
+  1. **YouTube Sync** — Supports `watch?v=`, `youtu.be/`, `shorts/`, `embed/`, `live/`, `m.youtube.com`, and raw 11-char IDs with hidden native chrome and dynamic discrete-rate drift handling.
+  2. **Local File Stream (Direct P2P)** — Feature-detects `captureStream()`, isolates movie audio from microphone audio, monitors `RTCPeerConnection.getStats()` every 3s, and gracefully adapts video bitrate via `RTCRtpSender.setParameters()` when packet loss > 5% or RTT spikes.
+  3. **Local File Sync (4K Mode)** — Zero video bandwidth. Computes a fast partial SHA-256 fingerprint (first 1MB + last 1MB + size + duration) in <50ms to verify matching files and warns non-blockingly on mismatches or `.mkv` codec limitations.
+- **Voice Chat with Live VAD:** Captures mic with `echoCancellation`, `noiseSuppression`, and `autoGainControl`, independent Movie & Voice volume sliders, and real Web Audio API `AnalyserNode` RMS speaking rings.
+- **Two-Person Ergonomics:** Explicit Ready check before playback, toggleable auto-pause on partner buffering/disconnect, 2500ms cinema auto-hide, mobile safe-area insets, and CSS viewport-fill fullscreen fallback for iOS Safari.
+
+## Local Setup & Verification
+
+Use Node.js 22.12+ (22.x), 24.x or 26+. PeerWatch 2.1 uses Trystero 0.27 and a new signaling namespace; both participants must use the same app version. Create a fresh invitation after upgrading.
+
+```bash
+npm ci
+npm run dev
+```
+
+```bash
+npm audit --audit-level=low
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+The E2E suite builds a separate static bundle in `.e2e-dist/` with a local Nostr relay and STUN server. Production `dist/` uses the configured public services instead. If using an already installed compatible Chromium, set `CHROMIUM_PATH` to its executable. See `AUDIT.md` for independently observed results and remaining release checks.
+
+## Static Deployment (Vercel / Cloudflare Pages / GitHub Pages)
+
+PeerWatch builds to a pure static SPA in `dist/` with relative asset paths (`base: './'`):
+
+- **Vercel:** Build command `npm run build`, output directory `dist`.
+- **Cloudflare Pages:** Build command `npm run build`, output directory `dist`.
+- **GitHub Pages:** Publish `dist/` directly; room invites stay in the URL fragment (`#CODE.secret`), requiring no server-side rewrite rules.
+
+## Optional Short-Lived TURN Relay & Abuse Protection
+
+By default PeerWatch uses public STUN servers (`stun:stun.cloudflare.com:3478` and `stun:stun.l.google.com:19302`). **Never bundle permanent TURN credentials in frontend environment variables.**
+
+For restrictive symmetric NATs, point `VITE_TURN_TOKEN_ENDPOINT` to an HTTPS endpoint that mints short-lived credentials (`{ "iceServers": [...] }`). Because TURN relays carry real bandwidth costs, **never deploy an open `Access-Control-Allow-Origin: *` endpoint without rate limiting**.
+
+### Abuse-Hardened Cloudflare Worker Example
+
+- **Strict Origin Allowlist (browser CORS only, not authentication):** Exact match against `env.ALLOWED_ORIGIN` (rejects missing/mismatched `Origin` with `403`).
+- **Per-IP Rate Limiting:** Uses Cloudflare Rate Limiting binding (`env.TURN_RATE_LIMITER`, e.g., 10 requests / 60s per IP), returning `429`.
+- **Short TTL:** `10800` seconds (3 hours for a movie session) to limit credential reuse blast radius.
+- **Method & Cache Hardening:** `POST` only, `Cache-Control: no-store`. (For public high-traffic deployments, also require a Cloudflare Turnstile token in the request body.)
+
+```js
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin') ?? '';
+    if (origin !== env.ALLOWED_ORIGIN) {
+      return new Response('Forbidden', { status: 403 });
+    }
+    const headers = {
+      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN,
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Cache-Control': 'no-store',
+      'Content-Type': 'application/json',
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405, headers });
+
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    const { success } = await env.TURN_RATE_LIMITER.limit({ key: ip });
+    if (!success) return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), { status: 429, headers });
+
+    const res = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${env.CF_TURN_KEY_ID}/credentials/generate-ice-servers`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.CF_TURN_API_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ttl: 10800 }),
+      }
+    );
+    const data = await res.json();
+    return new Response(JSON.stringify({ iceServers: data.iceServers ?? [] }), { headers, status: res.status });
+  },
+};
+```
+
+A public credential endpoint is still callable by non-browser clients that spoof Origin. Per-IP rate limits alone cannot cap relay spending. Require an abuse-resistant access challenge or private access and enforce provider-side quotas/budget controls before exposing this endpoint publicly. A three-hour TTL is a reliability/security tradeoff; shorter credentials need active refresh and ICE restart support.
+
+## Privacy Disclosure
+
+- **PeerWatch itself has no accounts or analytics.** Third-party YouTube, signaling and TURN providers may receive network metadata and use cookies or tracking.
+- **Memory-only chat:** Messages and reactions live strictly in RAM and are cleared when leaving the room or closing the tab.
+- **External services touched during a session:**
+  - **Public Nostr relays** (via Trystero’s Nostr transport) for encrypted WebRTC SDP/ICE signaling handshakes.
+  - **Public STUN servers** for ICE address discovery; Google Fonts for the page typography.
+  - **YouTube IFrame API** (Google) only when YouTube mode is selected.
+  - **Optional TURN relay** only if you configure `VITE_TURN_TOKEN_ENDPOINT`.
+
+## Manual Cross-Network Acceptance Checklist
+
+- [ ] **Wi-Fi ↔ Wi-Fi (different cities):** Create room, join via `#CODE.secret` link, verify YouTube & 4K Sync drift stays within target bounds.
+- [ ] **Wi-Fi ↔ 4G/5G Mobile Data:** Verify ICE connects, voice chat stays clear with AEC, and local-stream adapts bitrate cleanly under packet loss.
+- [ ] **Mobile ↔ Mobile (iOS Safari / Android Chrome):** Verify 44px touch targets, landscape safe-area insets, viewport-fill fullscreen fallback, and `captureStream()` fallback notice on iOS Safari.
+- [ ] **Restrictive NAT + TURN:** Verify actionable error toast without TURN, and successful relay connection when `VITE_TURN_TOKEN_ENDPOINT` is configured.
+- [ ] **Network Drop / Tab Sleep Reconnect:** Toggle airplane mode or background tab for 15s, confirm exponential backoff reconnect and automatic `state-response` position recovery.
+- [ ] **Simultaneous Movie + Voice + Chat:** Verify movie audio never leaks into mic track, Movie Volume and Voice Volume sliders operate independently, and VAD green speaking rings respond to real speech only.
