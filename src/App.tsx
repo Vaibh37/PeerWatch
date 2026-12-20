@@ -12,7 +12,10 @@ interface ActiveSession {
 
 export default function App() {
   const [session, setSession] = useState<ActiveSession | null>(null);
-  const [initialHash, setInitialHash] = useState<string | null>(null);
+  const [initialHash, setInitialHash] = useState<string | null>(() => {
+    const hash = window.location.hash;
+    return hash && hash.includes('.') ? hash : null;
+  });
 
   useEffect(() => {
     const hash = window.location.hash;

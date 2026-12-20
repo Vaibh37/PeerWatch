@@ -1,0 +1,43 @@
+name: Production E2E verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-verification.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  live-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PEERWATCH_LIVE_URL: https://peerwatch.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Wait for this commit's production bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(basename "$(find dist/assets -maxdepth 1 -name 'index-*.js' -print -quit)")
+          test -n "$expected"
+          for attempt in {1..24}; do
+            if curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "$PEERWATCH_LIVE_URL/?verify=$GITHUB_SHA" | grep -Fq "$expected"; then
+              echo "Production serves the matching bundle: $expected"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The matching build is not available on production yet" >&2
+          exit 1
+      - name: Run the unchanged two-context suite against real production relays
+        run: npm run test:e2e

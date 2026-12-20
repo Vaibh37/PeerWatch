@@ -7,7 +7,7 @@ const SAMPLE_VIDEO = path.join(__dirname, 'fixtures', 'sample.webm');
 
 async function createPeerContext(browser: Browser): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173',
     permissions: ['microphone', 'clipboard-read', 'clipboard-write'],
   });
   // Fonts are cosmetic; keep loopback WebRTC tests independent of Google availability.
@@ -28,7 +28,8 @@ async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName
   await expect(host.page).toHaveURL(/#[A-Z2-9]{4}\.[A-Za-z0-9_-]{22}$/);
   const inviteUrl = host.page.url();
 
-  await guest.page.goto('/');
+  await guest.page.goto(inviteUrl);
+  await expect(guest.page.getByPlaceholder(/Paste full invite link/i)).toHaveValue(new URL(inviteUrl).hash);
   await guest.page.getByPlaceholder('e.g. Alex').fill(guestName);
   await guest.page.getByPlaceholder(/Paste full invite link/i).fill(inviteUrl);
   await guest.page.getByRole('button', { name: 'Join Room' }).click({ noWaitAfter: true });

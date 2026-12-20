@@ -31,6 +31,8 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+To exercise the public production site with synthetic video and microphone fixtures instead of a local relay, run `PEERWATCH_LIVE_URL=https://peerwatch.vercel.app npm run test:e2e`. The separate Production E2E verification workflow is manually runnable and checks that the deployed bundle matches the tested commit. Its public relay checks can fail independently of the deterministic release verification.
+
 The E2E suite builds a separate static bundle in `.e2e-dist/` with a local Nostr relay and STUN server. Production `dist/` uses the configured public services instead. If using an already installed compatible Chromium, set `CHROMIUM_PATH` to its executable. See `AUDIT.md` for independently observed results and remaining release checks.
 
 ## Static Deployment (Vercel / Cloudflare Pages / GitHub Pages)

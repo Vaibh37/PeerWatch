@@ -4,6 +4,10 @@ import { defineConfig } from '@playwright/test';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FAKE_VOICE_WAV = path.resolve(__dirname, 'e2e/fixtures/voice.wav');
+const liveUrl = process.env.PEERWATCH_LIVE_URL;
+if (liveUrl && new URL(liveUrl).protocol !== 'https:') {
+  throw new Error('PEERWATCH_LIVE_URL must use HTTPS');
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -16,7 +20,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['json', { outputFile: 'test-results/e2e-results.json' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: liveUrl ?? 'http://127.0.0.1:4173',
     actionTimeout: 15_000,
     navigationTimeout: 20_000,
     trace: 'retain-on-failure',
@@ -36,7 +40,7 @@ export default defineConfig({
       ],
     },
   },
-  webServer: [
+  webServer: liveUrl ? undefined : [
     {
       command: 'node e2e/localNostrRelay.mjs',
       port: 4175,

@@ -20,6 +20,7 @@ import type {
 } from '../types';
 import { AutoplayOverlay } from './AutoplayOverlay';
 import { ControlBar } from './ControlBar';
+import { CinemaWakeLayer } from './CinemaWakeLayer';
 import { FloatingChat } from './FloatingChat';
 import { ReactionOverlay } from './ReactionOverlay';
 import { ReadyBanner } from './ReadyBanner';
@@ -87,7 +88,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
       },
     });
 
-  const { controlsVisible, hideCursor } = useAutoHide({
+  const { controlsVisible, hideCursor, registerActivity } = useAutoHide({
     isPlaying,
     isSuspended: hoveringControls || typingInChat || sourceModalOpen,
   });
@@ -883,6 +884,9 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
         onPlayerEvent={handlePlayerEvent}
         onOpenSourceModal={() => setSourceModalOpen(true)}
       />
+
+      {/* A cross-origin YouTube iframe cannot forward pointer events to this page. */}
+      <CinemaWakeLayer active={source.mode === 'youtube' && hideCursor} onReveal={registerActivity} />
 
       <ReactionOverlay />
 
