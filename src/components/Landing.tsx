@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loadTurnstile } from '../lib/turnstile';
 import { ArrowRight, Lock, Plus, Shield } from 'lucide-react';
 import {
   buildInviteUrl,
@@ -22,6 +23,12 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
   const [busy, setBusy] = useState(false);
   const [relayPreferred, setRelayPreferred] = useState(() => inviteRequestsRelay(window.location.href));
   const pushToast = useRoomStore((s) => s.pushToast);
+
+  useEffect(() => {
+    // Preload the real provider script during landing; do not request credentials
+    // or solve a challenge until the user actually joins a room.
+    if (import.meta.env.VITE_TURNSTILE_SITE_KEY) void loadTurnstile().catch(() => {});
+  }, []);
 
   const resolvedName = displayName.trim() || 'Guest';
 

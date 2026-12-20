@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Film, HardDrive, Radio, TriangleAlert, X, Youtube } from 'lucide-react';
+import { usesAndroidCanvasCapture } from '../lib/movieCapture';
 import { supportsLocalCaptureStream } from '../lib/fileFingerprint';
 import { parseYouTubeVideoId } from '../lib/youtubeApi';
 
@@ -144,6 +145,7 @@ export function SourceModal({
             <div className="space-y-3">
               <p className="text-xs leading-relaxed text-[#8E8E98]">
                 Stream a local movie directly from your device to your partner over WebRTC with automatic bitrate adaptation for stability.
+                {usesAndroidCanvasCapture() && <span className="mt-1.5 block text-[#F4F4F6]">Android compatible mode: up to 720p at 24 fps to avoid black streams. Keep Chrome in the foreground.</span>}
               </p>
               {!canCaptureStream ? (
                 <div className="rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-3.5 text-xs text-[#F59E0B]">

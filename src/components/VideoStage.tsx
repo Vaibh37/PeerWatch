@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Film, HardDrive, Radio, TriangleAlert } from 'lucide-react';
 import { loadYouTubeIframeApi, type YTPlayerInstance } from '../lib/youtubeApi';
 import { useRoomStore } from '../store/useRoomStore';
+import { createMovieCapture, usesAndroidCanvasCapture, type MovieCapture } from '../lib/movieCapture';
 import type { PlayerAdapter } from '../types';
 
 interface VideoStageProps {
@@ -261,40 +262,43 @@ export function VideoStage({
     }
   }, [isHtml5Mode, localFileUrl, remoteMovieStream, showRemoteStream]);
 
-  // Capture MediaStream when host starts local-stream
+  // Capture only a decoded source; Android uses a bounded canvas after playback
+  // starts so broken native video-element capture does not send black frames.
   useEffect(() => {
-    const video = htmlVideoRef.current as
-      | (HTMLVideoElement & {
-          captureStream?: () => MediaStream;
-          mozCaptureStream?: () => MediaStream;
-        })
-      | null;
-
+    const video = htmlVideoRef.current;
     if (source.mode !== 'local-stream' || !isHost || !localFileUrl || !video) {
       onLocalStreamCaptured(null);
       return;
     }
 
+    const preferCanvas = usesAndroidCanvasCapture();
+    let session: MovieCapture | null = null;
+    let warned = false;
     const capture = () => {
-      const fn = video.captureStream ?? video.mozCaptureStream;
-      if (!fn) return;
+      if (session) return;
       try {
-        const stream = fn.call(video);
-        onLocalStreamCaptured(stream);
+        session = createMovieCapture(video, preferCanvas);
+        if (session) onLocalStreamCaptured(session.stream);
+        else if (!video.paused && video.readyState >= 2 && !warned) {
+          warned = true;
+          useRoomStore.getState().pushToast('warning', 'No video track available yet', 'Try playing again or use 4K Sync.');
+        }
       } catch {
-        useRoomStore.getState().pushToast('error', 'Unable to capture this video', 'Try MP4/WebM or switch to local sync.');
+        if (!warned) useRoomStore.getState().pushToast('error', 'Unable to capture this video', 'Try MP4/WebM or switch to 4K Sync.');
+        warned = true;
       }
     };
 
-    if (video.readyState >= 1) {
-      capture();
-    } else {
-      video.addEventListener('loadedmetadata', capture, { once: true });
-    }
+    // Metadata can precede actual decoded frames or track creation. Retry on
+    // each readiness event until one complete capture is available.
+    const events = ['loadedmetadata', 'loadeddata', 'canplay', 'playing'] as const;
+    events.forEach(event => video.addEventListener(event, capture));
+    if (video.readyState >= 1) capture();
 
     return () => {
-      video.removeEventListener('loadedmetadata', capture);
+      events.forEach(event => video.removeEventListener(event, capture));
       onLocalStreamCaptured(null);
+      session?.stop();
     };
   }, [isHost, localFileUrl, onLocalStreamCaptured, source.mode]);
 

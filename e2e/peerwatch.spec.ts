@@ -36,9 +36,20 @@ async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName
   if (forceRelay) await expect(guest.page.getByRole('checkbox', { name: /Use TURN relay/ })).toBeChecked();
   await guest.page.getByRole('button', { name: 'Join Room' }).click({ noWaitAfter: true });
 
-  // Wait for real WebRTC peer connection over Nostr relays
-  await expect(host.page.getByText(guestName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 65_000 : 30_000 });
-  await expect(guest.page.getByText(hostName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 65_000 : 30_000 });
+  // Wait for real WebRTC peer connection over Nostr relays. On failure, log
+  // sanitized status (never the invite, credentials, or full URL).
+  try {
+    await expect(host.page.getByText(guestName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 75_000 : 30_000 });
+    await expect(guest.page.getByText(hostName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 75_000 : 30_000 });
+  } catch (error) {
+    for (const peer of [host, guest]) {
+      const status = await peer.page.getByRole('status').allTextContents().catch(() => []);
+      console.error('Peer connection status:', status.join(' | ') || 'No status detail');
+    }
+    await host.context.close().catch(() => {});
+    await guest.context.close().catch(() => {});
+    throw error;
+  }
 
   if (forceRelay) {
     await expect(guest.page).toHaveURL(/\?relay=1#/);

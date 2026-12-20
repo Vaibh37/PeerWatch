@@ -2,10 +2,12 @@ interface TurnstileApi {
   render(container: HTMLElement, options: {
     sitekey: string;
     action: string;
-    appearance: 'interaction-only';
+    appearance: 'always';
+    size: 'flexible';
+    retry: 'auto';
     theme: 'dark';
     callback(token: string): void;
-    'error-callback'(): void;
+    'error-callback'(code: string): boolean;
     'expired-callback'(): void;
     'timeout-callback'(): void;
   }): string;
@@ -16,18 +18,18 @@ declare global {
 }
 
 let loading: Promise<TurnstileApi> | null = null;
-function loadTurnstile(): Promise<TurnstileApi> {
+export function loadTurnstile(): Promise<TurnstileApi> {
   if (window.turnstile) return Promise.resolve(window.turnstile);
   if (loading) return loading;
   loading = new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     script.async = true;
-    const timer = window.setTimeout(() => fail(), 6000);
+    const timer = window.setTimeout(() => fail(), 12000);
     const fail = () => {
       clearTimeout(timer);
       script.remove();
-      reject(new Error('Relay verification script unavailable'));
+      reject(new Error('Relay verification script unavailable (check browser/network blocking)'));
     };
     script.onload = () => {
       clearTimeout(timer);
@@ -47,15 +49,15 @@ export async function requestTurnstileToken(sitekey: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const container = document.createElement('div');
     container.setAttribute('aria-label', 'Relay access verification');
-    // Avoid obscuring player controls; managed widget appears only on interaction.
+    // Make any required interaction visible, especially on small touch screens.
     Object.assign(container.style, {
       position: 'fixed', left: '50%', top: '24%', transform: 'translateX(-50%)',
-      zIndex: '100', maxWidth: '100vw',
+      zIndex: '100', width: 'min(340px, calc(100vw - 24px))',
     });
     document.body.append(container);
     let widgetId: string | undefined;
     let settled = false;
-    const finish = (token?: string) => {
+    const finish = (token?: string, reason = 'Relay verification unavailable') => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
@@ -64,16 +66,22 @@ export async function requestTurnstileToken(sitekey: string): Promise<string> {
       }
       container.remove();
       if (token) resolve(token);
-      else reject(new Error('Relay verification unavailable; direct connection will be tried'));
+      else reject(new Error(reason));
     };
-    const timeout = window.setTimeout(() => finish(), 15000);
+    const timeout = window.setTimeout(() => finish(undefined, 'Relay verification timed out; keep this tab open and retry'), 30000);
     try {
       widgetId = api.render(container, {
-        sitekey, action: 'peerwatch_turn', appearance: 'interaction-only', theme: 'dark',
-        callback: finish,
-        'error-callback': () => finish(),
-        'expired-callback': () => finish(),
-        'timeout-callback': () => finish(),
+        sitekey, action: 'peerwatch_turn', appearance: 'always', size: 'flexible', retry: 'auto', theme: 'dark',
+        callback: (token) => finish(token),
+        'error-callback': (code) => {
+          // Retain bounded automatic retries only for transient iframe/load errors.
+          const safeCode = String(code).match(/^\d{6}$/)?.[0] ?? 'unknown';
+          if (['200500', '110600', '110620'].includes(safeCode)) return true;
+          finish(undefined, `Relay verification rejected (code ${safeCode})`);
+          return true;
+        },
+        'expired-callback': () => finish(undefined, 'Relay verification expired; retry'),
+        'timeout-callback': () => finish(undefined, 'Relay verification interaction timed out; retry'),
       });
       if (settled && widgetId !== undefined) api.remove(widgetId);
     } catch { finish(); }

@@ -109,9 +109,9 @@ async function fetchIceConfig(
   let token: string | undefined;
   if (sitekey) {
     try { token = await requestTurnstileToken(sitekey); }
-    catch {
+    catch (error) {
       return { rtcConfig: { iceServers: baseServers, iceCandidatePoolSize: 4 },
-        hasTurn: false, turnError: 'Relay verification unavailable — trying direct STUN' };
+        hasTurn: false, turnError: error instanceof Error ? error.message : 'Relay verification unavailable' };
     }
   }
   const controller = new AbortController();
