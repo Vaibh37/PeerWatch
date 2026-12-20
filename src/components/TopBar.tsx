@@ -129,6 +129,11 @@ export function TopBar({
             <span className="font-mono text-[#8E8E98] tabular-nums">
               {Math.abs(driftSeconds).toFixed(2)}s
             </span>
+            {connectionStatus === 'connected' && primaryPeer && streamStats.icePath && (
+              <span title="Selected WebRTC ICE candidate path" data-testid="ice-path" className="font-medium text-[#8E8E98] whitespace-nowrap">
+                · {streamStats.icePath === 'relay' ? 'TURN relay' : 'Direct P2P'}
+              </span>
+            )}
             {streamStats.degraded && (
               <span className="ml-1 inline-flex items-center gap-1 rounded-md bg-[#F59E0B]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#F59E0B]">
                 <Radio className="h-3 w-3" />

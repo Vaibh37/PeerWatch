@@ -1,0 +1,10 @@
+name = "peerwatch-turn"
+main = "turn-worker.ts"
+compatibility_date = "2026-12-20"
+workers_dev = true
+
+# Dashboard and source-controlled configuration must match.
+[[ratelimits]]
+name = "TURN_RATE_LIMITER"
+namespace_id = "436701"
+simple = { limit = 6, period = 60 }

@@ -35,8 +35,8 @@ async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName
   await guest.page.getByRole('button', { name: 'Join Room' }).click({ noWaitAfter: true });
 
   // Wait for real WebRTC peer connection over Nostr relays
-  await expect(host.page.getByText(guestName, { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(guest.page.getByText(hostName, { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(host.page.getByText(guestName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 65_000 : 30_000 });
+  await expect(guest.page.getByText(hostName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 65_000 : 30_000 });
 
   return { host, guest, inviteUrl };
 }

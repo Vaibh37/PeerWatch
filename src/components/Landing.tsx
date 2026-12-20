@@ -72,13 +72,13 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
         <div className="text-center">
           <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#111114] px-3 py-1 text-[11px] font-medium text-[#8E8E98]">
             <Lock className="h-3 w-3 text-[#22C55E]" />
-            <span>Zero-Login · Zero-Backend · E2E Signaling</span>
+            <span>Zero-Login · Private Rooms · E2E Signaling</span>
           </div>
           <h1 className="text-3xl font-semibold tracking-tight text-[#F4F4F6]">
             PeerWatch
           </h1>
           <p className="mt-1.5 text-sm text-[#8E8E98]">
-            Private two-person watch party over direct WebRTC.
+            Private two-person watch party over WebRTC, with relay fallback.
           </p>
         </div>
 
@@ -141,7 +141,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
         <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-[#111114]/60 px-3.5 py-3 text-[11px] leading-relaxed text-[#8E8E98]">
           <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8E8E98]" />
           <p>
-            <strong className="font-medium text-[#F4F4F6]">Privacy:</strong> No PeerWatch accounts or analytics; chat is memory-only. Third-party services may receive network metadata. Room secrets stay in the URL fragment (<code className="font-mono">#</code>) and are never sent to a server. Encrypted WebRTC handshakes use public Nostr relays; Google fonts and YouTube embeds may contact Google; optional TURN relays are only used if configured.
+            <strong className="font-medium text-[#F4F4F6]">Privacy:</strong> No PeerWatch accounts or analytics; chat is memory-only. Third-party services may receive network metadata. Room secrets stay in the URL fragment (<code className="font-mono">#</code>) and are never sent to a server. Encrypted WebRTC handshakes use public Nostr relays; Google fonts and YouTube embeds may contact Google; Cloudflare Turnstile verifies relay access, and TURN relays can carry encrypted WebRTC traffic if a direct path is unavailable.
           </p>
         </div>
       </div>

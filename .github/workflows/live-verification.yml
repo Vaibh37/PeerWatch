@@ -15,6 +15,9 @@ jobs:
     timeout-minutes: 12
     env:
       PEERWATCH_LIVE_URL: https://peerwatch.vercel.app
+      # Public build configuration must match Vercel to verify the exact bundle.
+      VITE_TURN_TOKEN_ENDPOINT: https://peerwatch-turn.anime-axis-core37.workers.dev/turn
+      VITE_TURNSTILE_SITE_KEY: 0x4AAAAAAG4jUjDeK8kIIoLB
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,5 +42,12 @@ jobs:
           done
           echo "The matching build is not available on production yet" >&2
           exit 1
-      - name: Run the unchanged two-context suite against real production relays
+      - name: Verify live TURN endpoint rejects unauthorized requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$VITE_TURN_TOKEN_ENDPOINT")" = 403
+          test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST -H 'Origin: https://example.invalid' -H 'Content-Type: application/json' -d '{}' "$VITE_TURN_TOKEN_ENDPOINT")" = 403
+          test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST -H "Origin: $PEERWATCH_LIVE_URL" -H 'Content-Type: application/json' -d '{}' "$VITE_TURN_TOKEN_ENDPOINT")" = 400
+      - name: Run the two-context suite against production
         run: npm run test:e2e

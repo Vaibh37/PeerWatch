@@ -49,48 +49,18 @@ By default PeerWatch uses public STUN servers (`stun:stun.cloudflare.com:3478` a
 
 For restrictive symmetric NATs, point `VITE_TURN_TOKEN_ENDPOINT` to an HTTPS endpoint that mints short-lived credentials (`{ "iceServers": [...] }`). Because TURN relays carry real bandwidth costs, **never deploy an open `Access-Control-Allow-Origin: *` endpoint without rate limiting**.
 
-### Abuse-Hardened Cloudflare Worker Example
+### Cloudflare relay deployment
 
-- **Strict Origin Allowlist (browser CORS only, not authentication):** Exact match against `env.ALLOWED_ORIGIN` (rejects missing/mismatched `Origin` with `403`).
-- **Per-IP Rate Limiting:** Uses Cloudflare Rate Limiting binding (`env.TURN_RATE_LIMITER`, e.g., 10 requests / 60s per IP), returning `429`.
-- **Short TTL:** `10800` seconds (3 hours for a movie session) to limit credential reuse blast radius.
-- **Method & Cache Hardening:** `POST` only, `Cache-Control: no-store`. (For public high-traffic deployments, also require a Cloudflare Turnstile token in the request body.)
+The production Worker source is [cloudflare/turn-worker.ts](cloudflare/turn-worker.ts). It is a credential broker only: no user accounts, media storage, signaling database, or application backend.
 
-```js
-export default {
-  async fetch(request, env) {
-    const origin = request.headers.get('Origin') ?? '';
-    if (origin !== env.ALLOWED_ORIGIN) {
-      return new Response('Forbidden', { status: 403 });
-    }
-    const headers = {
-      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN,
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Cache-Control': 'no-store',
-      'Content-Type': 'application/json',
-    };
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-    if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405, headers });
+1. Activate Cloudflare Realtime (1,000 GB/month shared free allowance; usage above this allowance is billed). Create a dedicated TURN Server application.
+2. Create a managed Turnstile widget scoped to the deployment hostname. Set the public site key as `VITE_TURNSTILE_SITE_KEY`. Update the explicit `ORIGIN` and `HOSTNAME` constants for another deployment.
+3. Deploy the Worker on the Free plan. Store `TURNSTILE_SECRET`, `CF_TURN_KEY_ID`, and `CF_TURN_API_TOKEN` as encrypted Worker secrets. Bind a Rate Limiter named `TURN_RATE_LIMITER` (6 requests per 60 seconds per IP). No permanent secret goes in Git or Vite variables.
+4. Set `VITE_TURN_TOKEN_ENDPOINT` to the Worker URL ending in `/turn` and rebuild the site. The client runs a managed challenge when entering the room, sends the one-time token to the broker, and caches the returned credentials in memory until shortly before expiration. On verification or relay service failure, normal rooms try direct STUN (relay-only diagnostic rooms fail closed).
 
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-    const { success } = await env.TURN_RATE_LIMITER.limit({ key: ip });
-    if (!success) return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), { status: 429, headers });
+The broker validates the Turnstile token server-side, including its hostname and action, limits request bodies, rejects wrong origins and methods, and returns only three-hour Cloudflare TURN credentials with `Cache-Control: no-store`. Cloudflare's per-IP limiter is approximate and per location. Turnstile and rate limits reduce abuse, **but are not a global bandwidth or spending cap**. Monitor Cloudflare Realtime egress; disable or rotate the dedicated key if abused. A three-hour credential is not a guarantee that an uninterrupted longer session will work; reconnecting requests fresh credentials when needed.
 
-    const res = await fetch(
-      `https://rtc.live.cloudflare.com/v1/turn/keys/${env.CF_TURN_KEY_ID}/credentials/generate-ice-servers`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${env.CF_TURN_API_TOKEN}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ttl: 10800 }),
-      }
-    );
-    const data = await res.json();
-    return new Response(JSON.stringify({ iceServers: data.iceServers ?? [] }), { headers, status: res.status });
-  },
-};
-```
-
-A public credential endpoint is still callable by non-browser clients that spoof Origin. Per-IP rate limits alone cannot cap relay spending. Require an abuse-resistant access challenge or private access and enforce provider-side quotas/budget controls before exposing this endpoint publicly. A three-hour TTL is a reliability/security tradeoff; shorter credentials need active refresh and ICE restart support.
+For a real relay-only test, open `https://peerwatch.vercel.app/?relay=1`, start a room, and have the other participant open the resulting invite. Both peers must show **TURN relay** in their desktop status bar, based on the selected WebRTC ICE candidate pair, and exchange chat/playback controls. The ordinary site automatically prefers direct connections where possible. Repeat on separate networks (Wi-Fi and mobile data) to exercise real NAT traversal. Turnstile is a third-party security check and may require interaction.
 
 ## Privacy Disclosure
 

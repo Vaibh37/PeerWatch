@@ -142,6 +142,7 @@ export interface ToastMessage {
 }
 
 export interface StreamStats {
+  icePath: 'direct' | 'relay' | null;
   rttMs: number | null;
   packetLossPct: number | null;
   jitterMs: number | null;

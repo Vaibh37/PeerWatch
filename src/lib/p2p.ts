@@ -1,5 +1,6 @@
 import { joinRoom, type Room, type JsonValue, type MessageAction } from 'trystero';
 import { resolveIceConfig } from './iceConfig';
+import { getSelectedIcePath } from './icePath';
 import {
   validateChatPayload,
   validatePeerPresencePayload,
@@ -170,9 +171,14 @@ export class PeerWatchClient {
 
     const ice = await resolveIceConfig();
     this.hasTurn = ice.hasTurn;
+    const forceRelay = new URLSearchParams(window.location.search).get('relay') === '1';
 
     if (this.destroyed || !this.credentials) return;
 
+    if (forceRelay && !ice.hasTurn) {
+      this.callbacks.onConnectionStatus('failed', `Relay-only diagnostic: ${ice.turnError ?? 'TURN credentials unavailable'}. Rejoin to retry.`);
+      return;
+    }
     const rawRelays = (import.meta.env.VITE_NOSTR_RELAYS as string | undefined) ?? '';
     const relayUrls = rawRelays
       .split(',')
@@ -183,7 +189,7 @@ export class PeerWatchClient {
       {
         appId: APP_ID,
         password: this.credentials.secret,
-        rtcConfig: ice.rtcConfig,
+        rtcConfig: { ...ice.rtcConfig, ...(forceRelay ? { iceTransportPolicy: 'relay' as const } : {}) },
         identity: 'none',
         maxUsers: 2,
         maxReceiveBytes: 64 * 1024,
@@ -460,6 +466,7 @@ export class PeerWatchClient {
     try {
       const report = await pc.getStats();
       let rttMs: number | null = null;
+      const icePath = getSelectedIcePath(report);
       let jitterMs: number | null = null;
       let packetLossPct: number | null = null;
       let droppedFrames: number | null = null;
@@ -524,7 +531,9 @@ export class PeerWatchClient {
         await this.applyVideoBitrateCap(pc, shouldDegrade);
       }
 
+      if (this.destroyed || !this.room || pc.connectionState === 'closed') return;
       this.callbacks.onStreamStats({
+        icePath,
         rttMs,
         packetLossPct,
         jitterMs,

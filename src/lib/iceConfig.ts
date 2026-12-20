@@ -1,3 +1,5 @@
+import { requestTurnstileToken } from './turnstile';
+
 export const DEFAULT_STUN_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.cloudflare.com:3478' },
   { urls: 'stun:stun.l.google.com:19302' },
@@ -49,13 +51,34 @@ function containsTurnUrl(server: RTCIceServer): boolean {
   return list.some((u) => /^turns?:/i.test(u));
 }
 
-export async function resolveIceConfig(
+// In-memory only; coalesce concurrent opens (including React effect replay) and reuse
+// unexpired credentials during reconnects. No TURN password is persisted.
+let cached: { endpoint: string; sitekey: string; value: ResolvedIceConfig; expiresAt: number } | null = null;
+let pending: { key: string; promise: Promise<ResolvedIceConfig> } | null = null;
+
+export function resolveIceConfig(
   endpointOverride?: string,
-  timeoutMs = 4500
+  timeoutMs = 12000,
 ): Promise<ResolvedIceConfig> {
-  const endpoint = (
-    endpointOverride ?? (import.meta.env.VITE_TURN_TOKEN_ENDPOINT as string | undefined) ?? ''
-  ).trim();
+  const endpoint = (endpointOverride ?? import.meta.env.VITE_TURN_TOKEN_ENDPOINT ?? '').trim();
+  const sitekey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '').trim();
+  if (cached && cached.endpoint === endpoint && cached.sitekey === sitekey && Date.now() < cached.expiresAt) {
+    return Promise.resolve(cached.value);
+  }
+  const key = JSON.stringify([endpoint, sitekey]);
+  if (pending?.key === key) return pending.promise;
+  const promise = fetchIceConfig(endpoint, sitekey, timeoutMs).finally(() => {
+    if (pending?.promise === promise) pending = null;
+  });
+  pending = { key, promise };
+  return promise;
+}
+
+async function fetchIceConfig(
+  endpoint: string,
+  sitekey: string,
+  timeoutMs: number
+): Promise<ResolvedIceConfig> {
 
   const customStun = (
     (import.meta.env.VITE_STUN_URL as string | undefined) ?? ''
@@ -83,13 +106,22 @@ export async function resolveIceConfig(
     };
   }
 
+  let token: string | undefined;
+  if (sitekey) {
+    try { token = await requestTurnstileToken(sitekey); }
+    catch {
+      return { rtcConfig: { iceServers: baseServers, iceCandidatePoolSize: 4 },
+        hasTurn: false, turnError: 'Relay verification unavailable — trying direct STUN' };
+    }
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...(token ? { 'Content-Type': 'application/json' } : {}) },
+      ...(token ? { body: JSON.stringify({ token }) } : {}),
       credentials: 'omit',
       signal: controller.signal,
       cache: 'no-store',
@@ -111,7 +143,7 @@ export async function resolveIceConfig(
       };
     }
 
-    const payload = (await response.json()) as { iceServers?: unknown };
+    const payload = (await response.json()) as { iceServers?: unknown; ttl?: unknown };
     if (!Array.isArray(payload.iceServers)) {
       return {
         rtcConfig: { iceServers: baseServers, iceCandidatePoolSize: 4 },
@@ -126,13 +158,18 @@ export async function resolveIceConfig(
       .map(({ urls, username, credential }) => ({ urls, username, credential }));
     const hasTurn = validServers.some(containsTurnUrl);
 
-    return {
+    const result: ResolvedIceConfig = {
       rtcConfig: {
         iceServers: [...baseServers, ...validServers],
-        iceCandidatePoolSize: 4,
+        iceCandidatePoolSize: hasTurn ? 0 : 4,
       },
       hasTurn,
     };
+    if (hasTurn && typeof payload.ttl === 'number' && Number.isFinite(payload.ttl) && payload.ttl > 600) {
+      cached = { endpoint, sitekey, value: result,
+        expiresAt: Date.now() + (Math.min(payload.ttl, 10800) - 300) * 1000 };
+    }
+    return result;
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Unable to fetch short-lived TURN credentials';

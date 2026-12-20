@@ -14,6 +14,7 @@ import type {
 } from '../types';
 
 const DEFAULT_STREAM_STATS: StreamStats = {
+  icePath: null,
   rttMs: null,
   packetLossPct: null,
   jitterMs: null,
