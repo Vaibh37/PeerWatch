@@ -31,7 +31,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-To exercise the public production site with synthetic video and microphone fixtures instead of a local relay, run `PEERWATCH_LIVE_URL=https://peerwatch.vercel.app npm run test:e2e`. The separate Production E2E verification workflow is manually runnable and checks that the deployed bundle matches the tested commit. Its public relay checks can fail independently of the deterministic release verification.
+To exercise the public production site with synthetic video and microphone fixtures instead of a local relay, run `PEERWATCH_LIVE_URL=https://peerwatch.vercel.app npm run test:e2e`. The separate Production E2E verification workflow runs on production source changes (and can also be run manually) and checks that the deployed bundle matches the tested commit. Its public relay checks can fail independently of the deterministic release verification.
 
 The E2E suite builds a separate static bundle in `.e2e-dist/` with a local Nostr relay and STUN server. Production `dist/` uses the configured public services instead. If using an already installed compatible Chromium, set `CHROMIUM_PATH` to its executable. See `AUDIT.md` for independently observed results and remaining release checks.
 
@@ -60,7 +60,7 @@ The production Worker source is [cloudflare/turn-worker.ts](cloudflare/turn-work
 
 The broker validates the Turnstile token server-side, including its hostname and action, limits request bodies, rejects wrong origins and methods, and returns only three-hour Cloudflare TURN credentials with `Cache-Control: no-store`. Cloudflare's per-IP limiter is approximate and per location. Turnstile and rate limits reduce abuse, **but are not a global bandwidth or spending cap**. Monitor Cloudflare Realtime egress; disable or rotate the dedicated key if abused. A three-hour credential is not a guarantee that an uninterrupted longer session will work; reconnecting requests fresh credentials when needed.
 
-For a real relay-only test, open `https://peerwatch.vercel.app/?relay=1`, start a room, and have the other participant open the resulting invite. Both peers must show **TURN relay** in their desktop status bar, based on the selected WebRTC ICE candidate pair, and exchange chat/playback controls. The ordinary site automatically prefers direct connections where possible. Repeat on separate networks (Wi-Fi and mobile data) to exercise real NAT traversal. Turnstile is a third-party security check and may require interaction.
+For a real relay-only test, enable **Use TURN relay** on the landing page (or open `https://peerwatch.vercel.app/?relay=1`), start a room, and have the other participant open or paste the complete invite. Both peers must show **TURN relay** in their status bar, based on the selected WebRTC ICE candidate pair, and exchange chat/playback controls. Ordinary rooms prefer direct connections where possible and escalate failed negotiations or sustained ICE interruptions to TURN; transient interruptions are shown as reconnecting rather than immediate partner departure. **Retry with TURN** requests a new connection in the existing room without reloading the page. Repeat on separate networks (Wi-Fi and mobile data) to exercise real NAT traversal. Turnstile is a third-party security check and may require interaction.
 
 ## Privacy Disclosure
 

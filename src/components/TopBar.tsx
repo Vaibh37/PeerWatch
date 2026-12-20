@@ -20,6 +20,7 @@ interface TopBarProps {
   onToggleMic: () => void;
   onOpenSourceModal: () => void;
   onLeave: () => void;
+  onRetryRelay: () => void;
   onHoverChange: (hovering: boolean) => void;
 }
 
@@ -29,6 +30,7 @@ export function TopBar({
   onToggleMic,
   onOpenSourceModal,
   onLeave,
+  onRetryRelay,
   onHoverChange,
 }: TopBarProps) {
   const credentials = useRoomStore((s) => s.credentials);
@@ -39,6 +41,7 @@ export function TopBar({
   const setVoiceVolume = useRoomStore((s) => s.setVoiceVolume);
   const peers = useRoomStore((s) => s.peers);
   const connectionStatus = useRoomStore((s) => s.connectionStatus);
+  const connectionDetail = useRoomStore((s) => s.connectionDetail);
   const syncStatus = useRoomStore((s) => s.syncStatus);
   const driftSeconds = useRoomStore((s) => s.driftSeconds);
   const streamStats = useRoomStore((s) => s.streamStats);
@@ -143,6 +146,15 @@ export function TopBar({
           </div>
         </div>
 
+        {/* Mobile connection status (desktop telemetry above). */}
+        <div className="flex w-full items-center gap-2 text-xs text-[#F4F4F6] sm:hidden">
+          <span className={`h-2 w-2 rounded-full ${syncDotClass}`} />
+          <span>{syncLabel}</span>
+          {connectionStatus === 'connected' && streamStats.icePath && (
+            <span className="text-[#8E8E98]">· {streamStats.icePath === 'relay' ? 'TURN relay' : 'Direct P2P'}</span>
+          )}
+        </div>
+
         {/* Center: Participant Avatars with Live VAD Speaking Rings */}
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5">
@@ -244,6 +256,16 @@ export function TopBar({
             <LogOut className="h-4 w-4" />
           </button>
         </div>
+        {connectionStatus !== 'connected' && connectionDetail && (
+          <div role="status" className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-xs text-[#8E8E98]">
+            <span className="flex-1">{connectionDetail}</span>
+            {(connectionStatus === 'failed' || (connectionStatus === 'connecting' && !connectionDetail.startsWith('Checking') && !connectionDetail.startsWith('TURN relay enabled'))) && (
+              <button type="button" onClick={onRetryRelay} className="min-h-[44px] rounded-lg bg-white/10 px-3 font-medium text-[#F4F4F6] hover:bg-white/20">
+                Retry with TURN
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

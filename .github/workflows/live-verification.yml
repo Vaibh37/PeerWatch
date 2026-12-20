@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/live-verification.yml']
+    paths: ['.github/workflows/live-verification.yml', 'src/**', 'e2e/**', 'package-lock.json', 'cloudflare/**']
 
 permissions:
   contents: read

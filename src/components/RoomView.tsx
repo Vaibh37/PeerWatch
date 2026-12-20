@@ -88,6 +88,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
       },
     });
 
+  const connectionStatus = useRoomStore((s) => s.connectionStatus);
   const { controlsVisible, hideCursor, registerActivity } = useAutoHide({
     isPlaying,
     isSuspended: hoveringControls || typingInChat || sourceModalOpen,
@@ -867,11 +868,12 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
       }`}
     >
       <TopBar
-        visible={controlsVisible}
+        visible={controlsVisible || connectionStatus !== 'connected'}
         isHost={isHost}
         onToggleMic={() => void toggleMic()}
         onOpenSourceModal={() => setSourceModalOpen(true)}
         onLeave={onExit}
+        onRetryRelay={() => clientRef.current?.retryWithRelay()}
         onHoverChange={setHoveringControls}
       />
 

@@ -17,27 +17,34 @@ async function createPeerContext(browser: Browser): Promise<{ context: BrowserCo
   return { context, page };
 }
 
-async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName = 'Bob') {
+async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName = 'Bob', forceRelay = false) {
   const host = await createPeerContext(browser);
   const guest = await createPeerContext(browser);
 
   await host.page.goto('/');
   await host.page.getByPlaceholder('e.g. Alex').fill(hostName);
+  if (forceRelay) await host.page.getByRole('checkbox', { name: /Use TURN relay/ }).check();
   await host.page.getByRole('button', { name: 'Start Private Room' }).click({ noWaitAfter: true });
 
   await expect(host.page).toHaveURL(/#[A-Z2-9]{4}\.[A-Za-z0-9_-]{22}$/);
   const inviteUrl = host.page.url();
 
-  await guest.page.goto(inviteUrl);
-  await expect(guest.page.getByPlaceholder(/Paste full invite link/i)).toHaveValue(new URL(inviteUrl).hash);
+  await guest.page.goto(forceRelay ? '/' : inviteUrl);
+  if (!forceRelay) await expect(guest.page.getByPlaceholder(/Paste full invite link/i)).toHaveValue(new URL(inviteUrl).hash);
   await guest.page.getByPlaceholder('e.g. Alex').fill(guestName);
   await guest.page.getByPlaceholder(/Paste full invite link/i).fill(inviteUrl);
+  if (forceRelay) await expect(guest.page.getByRole('checkbox', { name: /Use TURN relay/ })).toBeChecked();
   await guest.page.getByRole('button', { name: 'Join Room' }).click({ noWaitAfter: true });
 
   // Wait for real WebRTC peer connection over Nostr relays
   await expect(host.page.getByText(guestName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 65_000 : 30_000 });
   await expect(guest.page.getByText(hostName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 65_000 : 30_000 });
 
+  if (forceRelay) {
+    await expect(guest.page).toHaveURL(/\?relay=1#/);
+    await expect(host.page.getByTestId('ice-path')).toContainText('TURN relay', { timeout: 15_000 });
+    await expect(guest.page.getByTestId('ice-path')).toContainText('TURN relay', { timeout: 15_000 });
+  }
   return { host, guest, inviteUrl };
 }
 
@@ -45,7 +52,7 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
   test('verifies room join, chat, reactions, ready states, 4K sync playback, and host failover', async ({
     browser,
   }) => {
-    const { host, guest } = await createAndJoinRoom(browser, 'Alice', 'Bob');
+    const { host, guest } = await createAndJoinRoom(browser, 'Alice', 'Bob', Boolean(process.env.PEERWATCH_LIVE_URL));
 
     try {
       // 1. Chat & Reactions
@@ -305,4 +312,22 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
       await context.close().catch(() => {});
     }
   });
+});
+
+test('mobile landing preserves pasted relay invite and explains unavailable TURN', async ({ browser }) => {
+  test.skip(Boolean(process.env.PEERWATCH_LIVE_URL), 'Loopback has no TURN service; production uses the real broker.');
+  const { context, page } = await createPeerContext(browser);
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const invite = new URL('/?relay=1#K7X2.AAAAAAAAAAAAAAAAAAAAAA', page.url()).href;
+    await page.getByPlaceholder(/Paste full invite link/i).fill(invite);
+    await expect(page.getByRole('checkbox', { name: /Use TURN relay/ })).toBeChecked();
+    await page.getByRole('button', { name: 'Join Room' }).click();
+    await expect(page).toHaveURL(/\?relay=1#K7X2\./);
+    await expect(page.getByRole('status').filter({ hasText: /TURN unavailable/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retry with TURN' })).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });

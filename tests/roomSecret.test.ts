@@ -7,6 +7,7 @@ import {
   encodeRoomFragment,
   generateRoomSecret,
   generateVisualCode,
+  inviteRequestsRelay,
   parseRoomInvite,
   SECRET_BYTE_LENGTH,
   VISUAL_CODE_ALPHABET,
@@ -52,6 +53,12 @@ describe('roomSecret', () => {
 
     const parsedBare = await parseRoomInvite(`${creds.visualCode.toLowerCase()}.${creds.secret}`);
     expect(parsedBare).toEqual(creds);
+  });
+
+  it('honors a relay preference in a pasted full invite without treating fragments as URL commands', () => {
+    expect(inviteRequestsRelay('https://peerwatch.example/?relay=1#K7X2.secret')).toBe(true);
+    expect(inviteRequestsRelay('https://peerwatch.example/#K7X2.secret?relay=1')).toBe(false);
+    expect(inviteRequestsRelay('#K7X2.secret')).toBe(false);
   });
 
   it('rejects 4-char codes without a 128-bit secret or malformed fragments', async () => {

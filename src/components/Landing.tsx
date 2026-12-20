@@ -4,6 +4,8 @@ import {
   buildInviteUrl,
   createRoomCredentials,
   parseRoomInvite,
+  inviteRequestsRelay,
+  setRelayPreference,
 } from '../lib/roomSecret';
 import { useRoomStore } from '../store/useRoomStore';
 import type { RoomCredentials } from '../types';
@@ -18,6 +20,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
   const [inviteInput, setInviteInput] = useState(initialInviteFragment ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [relayPreferred, setRelayPreferred] = useState(() => inviteRequestsRelay(window.location.href));
   const pushToast = useRoomStore((s) => s.pushToast);
 
   const resolvedName = displayName.trim() || 'Guest';
@@ -27,6 +30,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
     setError(null);
     try {
       const credentials = await createRoomCredentials();
+      setRelayPreference(relayPreferred);
       const inviteUrl = buildInviteUrl(credentials);
       onEnterRoom(credentials, resolvedName);
       // Clipboard permission or a stalled platform clipboard must never block joining.
@@ -57,6 +61,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
         );
         return;
       }
+      setRelayPreference(relayPreferred || inviteRequestsRelay(inviteInput));
       onEnterRoom(parsed, resolvedName);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not join room.');
@@ -96,6 +101,16 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
             />
           </label>
 
+          <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+            <input type="checkbox" checked={relayPreferred}
+              onChange={(e) => setRelayPreferred(e.target.checked)}
+              className="h-4 w-4 shrink-0 accent-white" />
+            <span>
+              <span className="block text-sm font-medium text-[#F4F4F6]">Use TURN relay</span>
+              <span className="block text-xs text-[#8E8E98]">Recommended if mobile data or different networks drop the connection.</span>
+            </span>
+          </label>
+
           <button
             type="button"
             disabled={busy}
@@ -120,6 +135,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
               value={inviteInput}
               onChange={(e) => {
                 setInviteInput(e.target.value);
+                if (inviteRequestsRelay(e.target.value)) setRelayPreferred(true);
                 if (error) setError(null);
               }}
               placeholder="Paste full invite link or #K7X2.secret..."

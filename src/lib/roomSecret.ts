@@ -120,3 +120,21 @@ export function buildInviteUrl(credentials: RoomCredentials, baseUrl?: string): 
   const cleanBase = base.split('#')[0];
   return `${cleanBase}${credentials.fragment}`;
 }
+
+// Only honor the explicit relay flag in an invite; never navigate to a pasted URL.
+export function inviteRequestsRelay(input: string): boolean {
+  try {
+    const url = new URL(input.trim());
+    return (url.protocol === 'https:' || url.protocol === 'http:') &&
+      url.searchParams.get('relay') === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setRelayPreference(enabled: boolean): void {
+  const url = new URL(window.location.href);
+  if (enabled) url.searchParams.set('relay', '1');
+  else url.searchParams.delete('relay');
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+}

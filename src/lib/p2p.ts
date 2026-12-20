@@ -24,6 +24,7 @@ import type {
 const APP_ID = 'peerwatch-v2.1-p2p';
 const RECONNECT_BACKOFF_MS = [1000, 2000, 4000, 8000, 8000];
 const STATS_INTERVAL_MS = 3000;
+const DISCONNECT_GRACE_MS = 8000;
 const PING_INTERVAL_MS = 5000;
 const MAX_VIDEO_BITRATE_BPS = 2_500_000;
 const DEGRADED_VIDEO_BITRATE_BPS = 900_000;
@@ -123,6 +124,10 @@ export class PeerWatchClient {
   private credentials: RoomCredentials | null = null;
   private callbacks: P2PCallbacks;
   private hasTurn = false;
+  private preferRelay = false;
+  private relayOnly = false;
+  private opening = false;
+  private interruptedPeers = new Set<string>();
   private reconnectAttempt = 0;
   private reconnectTimer: number | null = null;
   private statsInterval: number | null = null;
@@ -131,6 +136,7 @@ export class PeerWatchClient {
   private activeMovieStream: MediaStream | null = null;
   private activeVoiceStream: MediaStream | null = null;
   private monitoredPcs = new WeakSet<RTCPeerConnection>();
+  private peerConnections = new Map<string, RTCPeerConnection>();
   private pcCleanups: Array<() => void> = [];
   private notifiedLeftPeers = new Set<string>();
   private disconnectGraceTimers = new Map<string, number>();
@@ -159,14 +165,38 @@ export class PeerWatchClient {
     this.destroyed = false;
     this.credentials = credentials;
     this.reconnectAttempt = 0;
-    try { await this.openRoom(); } catch { this.scheduleReconnect(true); }
+    this.preferRelay = false;
+    await this.tryOpenRoom();
+  }
+
+  private async tryOpenRoom(): Promise<void> {
+    if (this.destroyed || this.opening) return;
+    this.opening = true;
+    try {
+      await this.openRoom();
+    } catch {
+      this.scheduleReconnect(true);
+    } finally {
+      this.opening = false;
+    }
+  }
+
+  // Explicitly retry without losing the room secret or the locally loaded file.
+  public retryWithRelay(): void {
+    if (this.destroyed || this.opening || !this.credentials) return;
+    if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.preferRelay = true;
+    this.reconnectAttempt = 0;
+    this.scheduleReconnect(false);
   }
 
   private async openRoom(): Promise<void> {
     if (this.destroyed || !this.credentials) return;
 
     this.callbacks.onConnectionStatus(
-      this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting'
+      this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting',
+      'Checking relay availability…'
     );
 
     const ice = await resolveIceConfig();
@@ -175,10 +205,15 @@ export class PeerWatchClient {
 
     if (this.destroyed || !this.credentials) return;
 
-    if (forceRelay && !ice.hasTurn) {
-      this.callbacks.onConnectionStatus('failed', `Relay-only diagnostic: ${ice.turnError ?? 'TURN credentials unavailable'}. Rejoin to retry.`);
+    if ((forceRelay || this.preferRelay) && !ice.hasTurn) {
+      this.callbacks.onConnectionStatus('failed', `TURN unavailable: ${ice.turnError ?? 'no relay credentials'}. Try relay again.`);
       return;
     }
+    this.relayOnly = (forceRelay || this.preferRelay) && ice.hasTurn;
+    this.callbacks.onConnectionStatus('connecting',
+      this.relayOnly ? 'TURN relay enabled — waiting for partner.'
+        : ice.hasTurn ? 'Direct connection preferred; TURN available.'
+        : `Direct connection only — ${ice.turnError ?? 'TURN unavailable'}.`);
     const rawRelays = (import.meta.env.VITE_NOSTR_RELAYS as string | undefined) ?? '';
     const relayUrls = rawRelays
       .split(',')
@@ -189,7 +224,7 @@ export class PeerWatchClient {
       {
         appId: APP_ID,
         password: this.credentials.secret,
-        rtcConfig: { ...ice.rtcConfig, ...(forceRelay ? { iceTransportPolicy: 'relay' as const } : {}) },
+        rtcConfig: { ...ice.rtcConfig, ...(this.relayOnly ? { iceTransportPolicy: 'relay' as const } : {}) },
         identity: 'none',
         maxUsers: 2,
         maxReceiveBytes: 64 * 1024,
@@ -272,6 +307,8 @@ export class PeerWatchClient {
     room.onPeerJoin(({ peerId }) => {
       if (this.destroyed || this.room !== room) return;
       this.notifiedLeftPeers.delete(peerId);
+      this.interruptedPeers.delete(peerId);
+      this.cancelReconnect();
       const pendingTimer = this.disconnectGraceTimers.get(peerId);
       if (pendingTimer !== undefined) {
         clearTimeout(pendingTimer);
@@ -292,7 +329,14 @@ export class PeerWatchClient {
 
     room.onPeerLeave(({ peerId }) => {
       if (this.destroyed || this.room !== room) return;
+      const pc = this.peerConnections.get(peerId);
+      this.peerConnections.delete(peerId);
+      // Trystero can emit leave before our event listener sees a terminal ICE state.
+      const interrupted = this.interruptedPeers.delete(peerId) ||
+        pc?.connectionState === 'failed' || pc?.iceConnectionState === 'failed' ||
+        pc?.connectionState === 'disconnected' || pc?.iceConnectionState === 'disconnected';
       this.emitPeerLeaveOnce(peerId);
+      if (interrupted) this.recoverViaRelay();
     });
 
     room.onPeerStream((stream, { peerId, metadata }) => {
@@ -312,10 +356,14 @@ export class PeerWatchClient {
 
     room.onError((error) => {
       if (this.destroyed || this.room !== room) return;
+      // Losing a signaling relay does not mean an established WebRTC link has failed.
+      const hasConnectedPeer = Object.values(room.getPeers()).some(({ connection }) =>
+        connection?.connectionState === 'connected');
+      if (hasConnectedPeer) return;
       if (error.code === 'identity-failed' || error.code === 'relay-failed') {
         this.scheduleReconnect(true);
       } else if (error.code === 'peer-connect-failed') {
-        this.callbacks.onConnectionStatus('connecting', error.turnConfigured ? 'Peer connection failed; retrying via signaling.' : 'Direct peer connection failed; a TURN relay may be required.');
+        this.recoverViaRelay();
       }
     });
     this.startMonitoringLoops();
@@ -337,50 +385,53 @@ export class PeerWatchClient {
 
   private attachPeerConnectionMonitors(): void {
     if (!this.room) return;
-    const peers = this.room.getPeers();
+    const room = this.room;
+    const peers = room.getPeers();
     for (const [peerId, info] of Object.entries(peers)) {
       const pc = info.connection;
       if (!pc) continue;
+      this.peerConnections.set(peerId, pc);
       if (this.monitoredPcs.has(pc)) continue;
       this.monitoredPcs.add(pc);
 
       const handleState = () => {
-        if (this.destroyed) return;
+        if (this.destroyed || this.room !== room || room.getPeers()[peerId]?.connection !== pc) return;
         const iceState = pc.iceConnectionState;
         const connState = pc.connectionState;
 
-        if (iceState === 'connected' || iceState === 'completed' || connState === 'connected') {
+        if (iceState === 'failed' || connState === 'failed') {
+          this.interruptedPeers.add(peerId);
+          this.emitPeerLeaveOnce(peerId);
+          this.recoverViaRelay();
+        } else if (iceState === 'closed' || connState === 'closed') {
+          const interrupted = this.interruptedPeers.delete(peerId);
+          this.emitPeerLeaveOnce(peerId);
+          if (interrupted) this.recoverViaRelay();
+        } else if (iceState === 'disconnected' || connState === 'disconnected') {
+          if (!this.disconnectGraceTimers.has(peerId)) {
+            this.interruptedPeers.add(peerId);
+            this.callbacks.onConnectionStatus('reconnecting', 'Network interrupted — waiting for recovery…');
+            const timerId = window.setTimeout(() => {
+              this.disconnectGraceTimers.delete(peerId);
+              if (this.destroyed || this.room !== room || room.getPeers()[peerId]?.connection !== pc) return;
+              if (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected') {
+                this.emitPeerLeaveOnce(peerId);
+                this.recoverViaRelay();
+              }
+            }, DISCONNECT_GRACE_MS);
+            this.disconnectGraceTimers.set(peerId, timerId);
+          }
+        } else if (connState === 'connected' && (iceState === 'connected' || iceState === 'completed')) {
           const pendingTimer = this.disconnectGraceTimers.get(peerId);
           if (pendingTimer !== undefined) {
             clearTimeout(pendingTimer);
             this.disconnectGraceTimers.delete(peerId);
           }
+          this.interruptedPeers.delete(peerId);
+          this.cancelReconnect();
           this.reconnectAttempt = 0;
           if (this.notifiedLeftPeers.delete(peerId)) this.callbacks.onPeerJoin(peerId);
           this.callbacks.onConnectionStatus('connected');
-        } else if (iceState === 'closed' || connState === 'closed') {
-          this.emitPeerLeaveOnce(peerId);
-        } else if (iceState === 'failed' || connState === 'failed') {
-          this.emitPeerLeaveOnce(peerId);
-          this.scheduleReconnect(true);
-        } else if (iceState === 'disconnected' || connState === 'disconnected') {
-          if (!this.disconnectGraceTimers.has(peerId)) {
-            const timerId = window.setTimeout(() => {
-              this.disconnectGraceTimers.delete(peerId);
-              if (this.destroyed) return;
-              const stillDisconnected =
-                pc.iceConnectionState === 'disconnected' ||
-                pc.iceConnectionState === 'failed' ||
-                pc.iceConnectionState === 'closed' ||
-                pc.connectionState === 'disconnected' ||
-                pc.connectionState === 'failed' ||
-                pc.connectionState === 'closed';
-              if (stillDisconnected) {
-                this.emitPeerLeaveOnce(peerId);
-              }
-            }, 3000);
-            this.disconnectGraceTimers.set(peerId, timerId);
-          }
         }
       };
 
@@ -394,13 +445,25 @@ export class PeerWatchClient {
     }
   }
 
+  private cancelReconnect(): void {
+    if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+  }
+
+  private recoverViaRelay(): void {
+    // Move to relay-only after an actual connection failure, not on healthy rooms.
+    // If verification failed, the retry will request fresh credentials and explain any failure.
+    this.preferRelay = true;
+    this.scheduleReconnect(true);
+  }
+
   private scheduleReconnect(isHardFailure: boolean): void {
     if (this.destroyed || this.reconnectTimer !== null) return;
 
     if (this.reconnectAttempt >= RECONNECT_BACKOFF_MS.length) {
       const natMessage = this.hasTurn
         ? 'Connection failed after 5 retries. Check network connectivity and try rejoining.'
-        : 'Direct P2P blocked by a restrictive NAT or symmetric firewall. Configure a short-lived TURN relay (VITE_TURN_TOKEN_ENDPOINT) or switch to Wi-Fi.';
+        : 'Connection failed. Check network connectivity or tap Retry with TURN.';
       this.callbacks.onConnectionStatus('failed', natMessage);
       return;
     }
@@ -409,7 +472,7 @@ export class PeerWatchClient {
     this.reconnectAttempt += 1;
 
     const detail = isHardFailure
-      ? `ICE connection failed — retrying in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length})...`
+      ? `Connection failed — retrying in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length})...`
       : `Connection interrupted — reconnecting in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length})...`;
     this.callbacks.onConnectionStatus('reconnecting', detail);
 
@@ -417,7 +480,7 @@ export class PeerWatchClient {
       this.reconnectTimer = null;
       if (this.destroyed) return;
       await this.teardownRoomOnly();
-      try { await this.openRoom(); } catch { this.scheduleReconnect(true); }
+      await this.tryOpenRoom();
     }, delay);
   }
 
@@ -621,19 +684,25 @@ export class PeerWatchClient {
       clearTimeout(timerId);
     }
     this.disconnectGraceTimers.clear();
-    this.notifiedLeftPeers.clear();
+    this.interruptedPeers.clear();
+    this.peerConnections.clear();
 
     for (const fn of this.pcCleanups) fn();
     this.pcCleanups = [];
 
-    if (this.room) {
+    const room = this.room;
+    this.room = null; // Ignore stale callbacks while the old room closes.
+    if (room) {
+      if (!this.destroyed) {
+        for (const peerId of Object.keys(room.getPeers())) this.emitPeerLeaveOnce(peerId);
+      }
       try {
-        await this.room.leave();
+        await room.leave();
       } catch {
         // Ignore leave errors during teardown
       }
-      this.room = null;
     }
+    this.notifiedLeftPeers.clear();
 
     this.sendSyncAction = null;
     this.sendSourceAction = null;
