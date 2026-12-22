@@ -53,9 +53,9 @@ for (const viewport of [
       await page.getByRole('button', { name: 'Choose Media Source' }).click();
       const modal = page.getByRole('dialog', { name: 'Choose video source' });
       await expect(modal).toBeVisible();
-      await modal.getByRole('button', { name: '4K Sync' }).click();
+      await modal.getByRole('button', { name: '4K Sync', exact: true }).click();
       await expect(modal.getByRole('button', { name: 'Open Local Video File (4K Sync)' })).toBeVisible();
-      await modal.getByRole('button', { name: 'YouTube' }).click();
+      await modal.getByRole('button', { name: 'YouTube', exact: true }).click();
       await modal.getByPlaceholder(/youtube/i).fill('invalid');
       await modal.getByRole('button', { name: 'Load YouTube Video' }).click();
       await expect(modal.getByText(/Paste a valid YouTube URL/)).toBeVisible();
