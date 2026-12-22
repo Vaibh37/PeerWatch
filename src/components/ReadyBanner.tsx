@@ -29,7 +29,7 @@ export function ReadyBanner({
   const everyoneReady = localReady && (peerList.length === 0 || allPeersReady);
 
   return (
-    <div className="pointer-events-auto mx-auto mb-3 w-full max-w-xl rounded-2xl border border-white/10 bg-[#0C0C0E]/85 px-4 py-3 shadow-2xl shadow-black/70 backdrop-blur-xl">
+    <div className="pw-ready-banner">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-[#F4F4F6]">

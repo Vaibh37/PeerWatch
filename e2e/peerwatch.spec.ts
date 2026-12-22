@@ -88,12 +88,12 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
 
       // 2. Load 4K Local Sync on both peers
       await host.page.getByRole('button', { name: /Source/i }).first().click();
-      await host.page.getByRole('button', { name: '4K Sync' }).click();
+      await host.page.getByRole('button', { name: '4K Sync', exact: true }).click();
       await host.page.locator('input[type="file"]').setInputFiles(SAMPLE_VIDEO);
 
       await expect(guest.page.getByText('Open your local copy for 4K Sync')).toBeVisible();
       await guest.page.getByRole('button', { name: 'Select Local File' }).click();
-      await guest.page.getByRole('button', { name: '4K Sync' }).click();
+      await guest.page.getByRole('button', { name: '4K Sync', exact: true }).click();
       await guest.page.locator('input[type="file"]').setInputFiles(SAMPLE_VIDEO);
 
       // Matching fingerprints should not show any mismatch warning
@@ -185,7 +185,7 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
         .poll(
           () =>
             host.page.evaluate(() =>
-              Boolean(document.querySelector('header [class*="ring-[#22C55E]"]'))
+              Boolean(document.querySelector('header .pw-avatar.is-speaking'))
             ),
           { timeout: 10_000 }
         )
@@ -200,7 +200,7 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
         .poll(
           () =>
             guest.page.evaluate(
-              () => document.querySelectorAll('header [class*="ring-[#22C55E]"]').length
+              () => document.querySelectorAll('header .pw-avatar.is-speaking').length
             ),
           { timeout: 15_000 }
         )
@@ -222,7 +222,7 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
 
     try {
       await host.page.getByRole('button', { name: /Source/i }).first().click();
-      await host.page.getByRole('button', { name: 'P2P Stream' }).click();
+      await host.page.getByRole('button', { name: 'P2P Stream', exact: true }).click();
       await host.page.locator('input[type="file"]').setInputFiles(SAMPLE_VIDEO);
 
       await host.page.getByRole('button', { name: 'Start Now' }).click();
@@ -290,7 +290,7 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
       await expect(page.getByRole('button', { name: 'Mute microphone' })).toBeVisible();
 
       await page.getByRole('button', { name: /Source/i }).first().click();
-      await page.getByRole('button', { name: '4K Sync' }).click();
+      await page.getByRole('button', { name: '4K Sync', exact: true }).click();
       await page.locator('input[type="file"]').setInputFiles(SAMPLE_VIDEO);
 
       await page.getByRole('button', { name: 'Toggle chat' }).click();

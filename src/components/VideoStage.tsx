@@ -315,13 +315,13 @@ export function VideoStage({
 
   return (
     <div
-      className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-[#08080A] ${
+      className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-black ${
         hideCursor ? 'cursor-none' : 'cursor-default'
       }`}
     >
       {/* Non-blocking warnings banner */}
       {(hostDisconnectedNotice || fingerprintWarning) && (
-        <div className="pointer-events-auto absolute left-1/2 top-20 z-20 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-start gap-2.5 rounded-xl border border-[#F59E0B]/30 bg-[#111114]/95 px-4 py-3 text-xs text-[#F59E0B] shadow-2xl backdrop-blur-xl">
+        <div className="pw-stage-warning">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <p className="leading-relaxed">
             {hostDisconnectedNotice ?? fingerprintWarning}
@@ -330,18 +330,18 @@ export function VideoStage({
       )}
 
       {source.mode === 'none' && (
-        <div className="mx-4 max-w-md rounded-2xl border border-white/10 bg-[#111114] p-7 text-center shadow-2xl shadow-black/70">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-[#F4F4F6]">
+        <div className="pw-stage-empty">
+          <div className="pw-empty-icon">
             <Film className="h-6 w-6" />
           </div>
-          <h2 className="text-lg font-semibold text-[#F4F4F6]">No media loaded</h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#8E8E98]">
-            Load a YouTube link, stream a local file over WebRTC, or sync matching 4K local files with zero video bandwidth.
+          <h2 className="pw-empty-title">No media loaded</h2>
+          <p className="pw-empty-description">
+            Choose a YouTube video, stream a file, or sync a local copy.
           </p>
           <button
             type="button"
             onClick={onOpenSourceModal}
-            className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
+            className="pw-primary-button pw-stage-cta"
           >
             Choose Media Source
           </button>
@@ -402,8 +402,8 @@ export function VideoStage({
           />
 
           {needsGuestLocalFile && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-              <div className="max-w-md rounded-2xl border border-white/10 bg-[#111114] p-6 text-center shadow-2xl">
+            <div className="pw-stage-assistance">
+              <div className="pw-stage-assistance-content">
                 <HardDrive className="mx-auto mb-3 h-7 w-7 text-[#F4F4F6]" />
                 <h3 className="text-base font-semibold text-[#F4F4F6]">
                   Open your local copy for 4K Sync
@@ -414,7 +414,7 @@ export function VideoStage({
                 <button
                   type="button"
                   onClick={onOpenSourceModal}
-                  className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
+                  className="pw-primary-button pw-stage-cta"
                 >
                   Select Local File
                 </button>
@@ -423,8 +423,8 @@ export function VideoStage({
           )}
 
           {waitingForRemoteStream && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-              <div className="max-w-sm rounded-2xl border border-white/10 bg-[#111114] p-6 text-center shadow-2xl">
+            <div className="pw-stage-assistance">
+              <div className="pw-stage-assistance-content">
                 <Radio className="mx-auto mb-3 h-7 w-7 animate-pulse text-[#F59E0B]" />
                 <h3 className="text-base font-semibold text-[#F4F4F6]">
                   Connecting to host stream...

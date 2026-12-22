@@ -9,8 +9,8 @@ export function AutoplayOverlay({ visible, onUnlock }: AutoplayOverlayProps) {
   if (!visible) return null;
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-      <div className="mx-4 max-w-sm rounded-2xl border border-white/10 bg-[#111114] p-6 text-center shadow-2xl shadow-black/80">
+    <div className="pw-autoplay-overlay absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+      <div className="pw-autoplay-card mx-4 max-w-sm rounded-lg border border-white/10 bg-[#111114] p-6 text-center shadow-2xl shadow-black/80">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-[#F4F4F6]">
           <Volume2 className="h-6 w-6" />
         </div>

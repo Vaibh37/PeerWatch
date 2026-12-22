@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadTurnstile } from '../lib/turnstile';
-import { ArrowRight, Lock, Plus, Shield } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, Plus, Shield } from 'lucide-react';
 import {
   buildInviteUrl,
   createRoomCredentials,
@@ -78,94 +78,40 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
   };
 
   return (
-    <main className="flex h-full w-full items-center justify-center overflow-y-auto bg-[#08080A] px-4 py-8">
-      <div className="w-full max-w-md space-y-6">
-        {/* Minimal Brand Header */}
-        <div className="text-center">
-          <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#111114] px-3 py-1 text-[11px] font-medium text-[#8E8E98]">
-            <Lock className="h-3 w-3 text-[#22C55E]" />
-            <span>Zero-Login · Private Rooms · E2E Signaling</span>
-          </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-[#F4F4F6]">
-            PeerWatch
-          </h1>
-          <p className="mt-1.5 text-sm text-[#8E8E98]">
-            Private two-person watch party over WebRTC, with relay fallback.
-          </p>
+    <main className="pw-landing">
+      <div className="pw-landing-layout">
+        <div className="pw-landing-intro">
+          <h1 className="pw-landing-brand">PeerWatch<span aria-hidden="true">.</span></h1>
+          <p className="pw-landing-headline">Different places.<br />Same movie.</p>
+          <p className="pw-landing-description">A private watch party for two. Watch in sync, talk and react together — no account required.</p>
+          <div className="pw-landing-privacy"><Lock size={15} /> <span>Private rooms · Encrypted signaling</span></div>
         </div>
-
-        {/* Main Card */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#111114] p-5 shadow-2xl shadow-black/70">
-          <label className="block text-xs font-medium text-[#8E8E98]">
+        <div className="pw-landing-form">
+          <label className="pw-field-label">
             Display name
-            <input
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="e.g. Alex"
-              maxLength={24}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/10 bg-[#08080A] px-3.5 text-sm text-[#F4F4F6] placeholder-[#8E8E98]/60 outline-none focus:border-white/30"
-            />
+            <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Alex" maxLength={24} autoComplete="nickname" />
           </label>
+          <button type="button" disabled={busy} onClick={() => void handleCreateRoom()} className="pw-primary-button"><Plus size={19} /> Start Private Room</button>
 
-          <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-            <input type="checkbox" checked={relayPreferred}
-              onChange={(e) => setRelayPreferred(e.target.checked)}
-              className="h-4 w-4 shrink-0 accent-white" />
-            <span>
-              <span className="block text-sm font-medium text-[#F4F4F6]">Use TURN relay</span>
-              <span className="block text-xs text-[#8E8E98]">Recommended if mobile data or different networks drop the connection.</span>
-            </span>
-          </label>
-
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleCreateRoom()}
-            className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90 disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            Start Private Room
-          </button>
-
-          <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-white/10" />
-            <span className="text-[11px] uppercase tracking-wider text-[#8E8E98]">
-              or join invite
-            </span>
-            <div className="h-px flex-1 bg-white/10" />
-          </div>
-
-          <form onSubmit={(e) => void handleJoinRoom(e)} className="space-y-3">
-            <input
-              type="text"
-              value={inviteInput}
-              onChange={(e) => {
-                setInviteInput(e.target.value);
-                if (inviteRequestsRelay(e.target.value)) setRelayPreferred(true);
-                if (error) setError(null);
-              }}
-              placeholder="Paste full invite link or #K7X2.secret..."
-              className="min-h-[44px] w-full rounded-xl border border-white/10 bg-[#08080A] px-3.5 font-mono text-xs text-[#F4F4F6] placeholder-[#8E8E98]/60 outline-none focus:border-white/30"
-            />
-            {error && <p className="text-xs text-[#EF4444]">{error}</p>}
-            <button
-              type="submit"
-              disabled={busy || !inviteInput.trim()}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-[#F4F4F6] transition hover:bg-white/10 disabled:opacity-40"
-            >
-              <span>Join Room</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+          <div className="pw-form-divider"><span>or join an invite</span></div>
+          <form onSubmit={(e) => void handleJoinRoom(e)} className="pw-join-form">
+            <label className="pw-field-label">
+              Invite link
+              <input type="text" value={inviteInput} onChange={(e) => { setInviteInput(e.target.value); if (inviteRequestsRelay(e.target.value)) setRelayPreferred(true); if (error) setError(null); }} placeholder="Paste full invite link or #CODE.secret..." autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+            </label>
+            {error && <p role="alert" className="pw-form-error">{error}</p>}
+            <button type="submit" disabled={busy || !inviteInput.trim()} className="pw-secondary-button"><span>Join Room</span><ArrowRight size={19} /></button>
           </form>
-        </div>
 
-        {/* Transparent Privacy Note */}
-        <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-[#111114]/60 px-3.5 py-3 text-[11px] leading-relaxed text-[#8E8E98]">
-          <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8E8E98]" />
-          <p>
-            <strong className="font-medium text-[#F4F4F6]">Privacy:</strong> No PeerWatch accounts or analytics; chat is memory-only. Third-party services may receive network metadata. Room secrets stay in the URL fragment (<code className="font-mono">#</code>) and are never sent to a server. Encrypted WebRTC handshakes use public Nostr relays; Google fonts and YouTube embeds may contact Google; Cloudflare Turnstile verifies relay access, and TURN relays can carry encrypted WebRTC traffic if a direct path is unavailable.
-          </p>
+          <label className="pw-relay-option">
+            <input type="checkbox" checked={relayPreferred} onChange={(e) => setRelayPreferred(e.target.checked)} />
+            <span><strong>Use TURN relay</strong><small>For mobile data or unreliable direct connections.</small></span>
+          </label>
+
+          <details className="pw-privacy-disclosure">
+            <summary><Shield size={16} /> Privacy & connection details <ChevronDown size={16} /></summary>
+            <p>No PeerWatch accounts or analytics; chat is memory-only. Third-party services may receive network metadata. Room secrets stay in the URL fragment (<code>#</code>) and are never sent to a server. Encrypted WebRTC handshakes use public Nostr relays; Google fonts and YouTube embeds may contact Google; Cloudflare Turnstile verifies relay access, and TURN relays can carry encrypted WebRTC traffic if a direct path is unavailable.</p>
+          </details>
         </div>
       </div>
     </main>
