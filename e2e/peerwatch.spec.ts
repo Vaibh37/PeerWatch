@@ -185,7 +185,7 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
         .poll(
           () =>
             host.page.evaluate(() =>
-              Boolean(document.querySelector('header [class*="ring-[#22C55E]"]'))
+              Boolean(document.querySelector('header .pw-avatar.is-speaking'))
             ),
           { timeout: 10_000 }
         )
@@ -200,7 +200,7 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
         .poll(
           () =>
             guest.page.evaluate(
-              () => document.querySelectorAll('header [class*="ring-[#22C55E]"]').length
+              () => document.querySelectorAll('header .pw-avatar.is-speaking').length
             ),
           { timeout: 15_000 }
         )
