@@ -1,272 +1,144 @@
-import { useState } from 'react';
-import {
-  Check,
-  Copy,
-  Film,
-  Headphones,
-  LogOut,
-  Mic,
-  MicOff,
-  Radio,
-  Wifi,
-  WifiOff,
-} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Link2, LogOut, Settings2 } from 'lucide-react';
 import { buildInviteUrl } from '../lib/roomSecret';
 import { useRoomStore } from '../store/useRoomStore';
 
 interface TopBarProps {
   visible: boolean;
   isHost: boolean;
-  onToggleMic: () => void;
-  onOpenSourceModal: () => void;
   onLeave: () => void;
   onRetryRelay: () => void;
   onHoverChange: (hovering: boolean) => void;
 }
 
-export function TopBar({
-  visible,
-  isHost,
-  onToggleMic,
-  onOpenSourceModal,
-  onLeave,
-  onRetryRelay,
-  onHoverChange,
-}: TopBarProps) {
+function initials(name: string): string {
+  return Array.from(name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] ?? '').join('').toLocaleUpperCase()).slice(0, 2).join('') || '?';
+}
+
+function Presence({ name, host, speaking, waiting = false }: { name: string; host?: boolean; speaking?: boolean; waiting?: boolean }) {
+  return (
+    <div className="pw-presence-person" title={waiting ? 'Waiting for your partner' : `${name}${host ? ' (Host)' : ''}`}>
+      <div className={`pw-avatar ${speaking ? 'is-speaking' : ''} ${waiting ? 'is-waiting' : ''}`} aria-hidden="true">
+        {waiting ? '+' : initials(name)}
+      </div>
+      <div className="pw-presence-name">
+        <span className="truncate">{name}</span>
+        {host && <span className="pw-host-label">Host</span>}
+      </div>
+    </div>
+  );
+}
+
+export function TopBar({ visible, isHost, onLeave, onRetryRelay, onHoverChange }: TopBarProps) {
   const credentials = useRoomStore((s) => s.credentials);
   const localName = useRoomStore((s) => s.localName);
-  const localMicOn = useRoomStore((s) => s.localMicOn);
   const localSpeaking = useRoomStore((s) => s.localSpeaking);
-  const voiceVolume = useRoomStore((s) => s.voiceVolume);
-  const setVoiceVolume = useRoomStore((s) => s.setVoiceVolume);
   const peers = useRoomStore((s) => s.peers);
   const connectionStatus = useRoomStore((s) => s.connectionStatus);
   const connectionDetail = useRoomStore((s) => s.connectionDetail);
   const syncStatus = useRoomStore((s) => s.syncStatus);
   const driftSeconds = useRoomStore((s) => s.driftSeconds);
   const streamStats = useRoomStore((s) => s.streamStats);
+  const movieVolume = useRoomStore((s) => s.movieVolume);
+  const movieMuted = useRoomStore((s) => s.movieMuted);
+  const voiceVolume = useRoomStore((s) => s.voiceVolume);
+  const setMovieVolume = useRoomStore((s) => s.setMovieVolume);
+  const setMovieMuted = useRoomStore((s) => s.setMovieMuted);
+  const setVoiceVolume = useRoomStore((s) => s.setVoiceVolume);
   const pushToast = useRoomStore((s) => s.pushToast);
-
   const [copied, setCopied] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const copyTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (copyTimer.current !== null) window.clearTimeout(copyTimer.current); }, []);
 
   const peerList = Object.values(peers);
-  const primaryPeer = peerList[0];
-  const rttMs = primaryPeer?.rttMs ?? streamStats.rttMs;
+  const rttMs = peerList[0]?.rttMs ?? streamStats.rttMs;
+  const needsAttention = connectionStatus === 'failed' || connectionStatus === 'reconnecting';
+  const canRetry = connectionStatus === 'failed' || (connectionStatus === 'connecting' && connectionDetail && !connectionDetail.startsWith('Checking') && !connectionDetail.startsWith('TURN relay enabled'));
+  const showConnectionAlert = needsAttention || Boolean(canRetry && connectionDetail && /failed|rejected|timed out|error|retry/i.test(connectionDetail));
+  const label = connectionStatus === 'failed' ? 'Disconnected'
+    : connectionStatus === 'reconnecting' ? 'Reconnecting'
+    : connectionStatus !== 'connected' || peerList.length === 0 ? 'Waiting for partner'
+    : syncStatus === 'error' ? 'Sync issue'
+    : syncStatus === 'buffering' ? 'Buffering'
+    : syncStatus === 'syncing' ? 'Syncing'
+    : syncStatus === 'synced' ? 'In sync'
+    : 'Connected';
+  const tone = connectionStatus === 'failed' || syncStatus === 'error' ? 'error'
+    : connectionStatus !== 'connected' || peerList.length === 0 || syncStatus === 'buffering' || syncStatus === 'syncing' ? 'pending'
+    : 'connected';
 
   const handleCopyInvite = async () => {
     if (!credentials) return;
-    const url = buildInviteUrl(credentials);
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(buildInviteUrl(credentials));
       setCopied(true);
-      pushToast('success', 'Invite link copied', `Room ${credentials.visualCode} link is on your clipboard.`);
-      window.setTimeout(() => setCopied(false), 2000);
+      pushToast('success', 'Invite link copied', 'Share it with your partner.');
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
     } catch {
       pushToast('warning', 'Copy failed', 'Copy the URL directly from your browser address bar.');
     }
   };
 
-  const syncDotClass =
-    connectionStatus === 'failed' || syncStatus === 'error'
-      ? 'bg-[#EF4444]'
-      : connectionStatus === 'connecting' || connectionStatus === 'reconnecting' ||
-          syncStatus === 'syncing' ||
-          syncStatus === 'buffering'
-        ? 'bg-[#F59E0B]'
-        : 'bg-[#22C55E]';
-
-  const syncLabel =
-    connectionStatus === 'failed'
-      ? 'Disconnected'
-      : connectionStatus === 'connecting'
-        ? 'Waiting for partner'
-        : connectionStatus === 'reconnecting'
-        ? 'Reconnecting'
-        : syncStatus === 'buffering'
-          ? 'Buffering'
-          : syncStatus === 'syncing'
-            ? 'Syncing'
-            : syncStatus === 'synced'
-              ? 'Synced'
-              : 'Ready';
-
   return (
-    <header
-      onMouseEnter={() => onHoverChange(true)}
-      onMouseLeave={() => onHoverChange(false)}
-      className={`safe-top safe-x pointer-events-none fixed inset-x-0 top-0 z-30 flex justify-center transition-opacity duration-300 ${
-        visible ? 'opacity-100' : 'opacity-0'
-      }`}
-    >
-      <div
-        className={`flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#0C0C0E]/75 px-3 py-2 shadow-2xl shadow-black/60 backdrop-blur-xl ${
-          visible ? 'pointer-events-auto' : 'pointer-events-none'
-        }`}
-      >
-        {/* Left: Room Code + Sync Telemetry */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleCopyInvite()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-medium text-[#F4F4F6] transition hover:bg-white/10"
-            title="Copy encrypted invite link"
-          >
-            <span className="font-mono text-sm font-semibold tracking-widest tabular-nums">
-              {credentials?.visualCode ?? '----'}
-            </span>
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-[#22C55E]" />
-            ) : (
-              <Copy className="h-3.5 w-3.5 text-[#8E8E98]" />
-            )}
+    <header className={`pw-header ${visible ? '' : 'pw-controls-hidden'}`} onMouseEnter={() => onHoverChange(true)} onMouseLeave={() => onHoverChange(false)}>
+      <div className="pw-header-line">
+        <span className="pw-wordmark">PeerWatch</span>
+        <div className="pw-header-actions">
+          <button type="button" className="pw-invite-button" onClick={() => void handleCopyInvite()} title={`Copy encrypted invite link · Room ${credentials?.visualCode ?? ''}`}>
+            {copied ? <Check size={19} /> : <Link2 size={19} />}
+            <span>{copied ? 'Copied' : 'Invite to room'}</span>
           </button>
-
-          <div className="hidden items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs sm:flex">
-            <span className={`h-2 w-2 rounded-full ${syncDotClass}`} />
-            <span className="font-medium text-[#F4F4F6]">{syncLabel}</span>
-            <span className="text-white/20">·</span>
-            <span className="font-mono text-[#8E8E98] tabular-nums">
-              {rttMs !== null ? `${rttMs}ms` : '--ms'}
-            </span>
-            <span className="text-white/20">·</span>
-            <span className="font-mono text-[#8E8E98] tabular-nums">
-              {Math.abs(driftSeconds).toFixed(2)}s
-            </span>
-            {connectionStatus === 'connected' && primaryPeer && streamStats.icePath && (
-              <span title="Selected WebRTC ICE candidate path" data-testid="ice-path" className="font-medium text-[#8E8E98] whitespace-nowrap">
-                · {streamStats.icePath === 'relay' ? 'TURN relay' : 'Direct P2P'}
-              </span>
-            )}
-            {streamStats.degraded && (
-              <span className="ml-1 inline-flex items-center gap-1 rounded-md bg-[#F59E0B]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#F59E0B]">
-                <Radio className="h-3 w-3" />
-                Adaptive
-              </span>
-            )}
-          </div>
+          <button type="button" className="pw-icon-button pw-leave" onClick={onLeave} aria-label="Leave room" title="Leave room"><LogOut size={20} /></button>
         </div>
-
-        {/* Mobile connection status (desktop telemetry above). */}
-        <div className="flex w-full items-center gap-2 text-xs text-[#F4F4F6] sm:hidden">
-          <span className={`h-2 w-2 rounded-full ${syncDotClass}`} />
-          <span>{syncLabel}</span>
-          {connectionStatus === 'connected' && streamStats.icePath && (
-            <span className="text-[#8E8E98]">· {streamStats.icePath === 'relay' ? 'TURN relay' : 'Direct P2P'}</span>
-          )}
-        </div>
-
-        {/* Center: Participant Avatars with Live VAD Speaking Rings */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            <div
-              className={`flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs transition ${
-                localSpeaking
-                  ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#F4F4F6] ring-2 ring-[#22C55E]/50'
-                  : 'border-white/10 bg-white/5 text-[#F4F4F6]'
-              }`}
-              title={`${localName}${isHost ? ' (Host)' : ''}`}
-            >
-              <span className="max-w-[72px] truncate font-medium">{localName}</span>
-              {isHost && (
-                <span className="rounded bg-white/15 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide">
-                  Host
-                </span>
-              )}
-            </div>
-
-            {peerList.length === 0 ? (
-              <div className="hidden items-center gap-1.5 rounded-full border border-dashed border-white/15 px-2.5 py-1 text-xs text-[#8E8E98] md:flex">
-                <WifiOff className="h-3 w-3" />
-                <span>Waiting for partner</span>
-              </div>
-            ) : (
-              peerList.map((peer) => (
-                <div
-                  key={peer.id}
-                  className={`flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs transition ${
-                    peer.isSpeaking
-                      ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#F4F4F6] ring-2 ring-[#22C55E]/50'
-                      : 'border-white/10 bg-white/5 text-[#F4F4F6]'
-                  }`}
-                  title={`${peer.name}${peer.isHost ? ' (Host)' : ''}`}
-                >
-                  <Wifi className="h-3 w-3 text-[#22C55E]" />
-                  <span className="max-w-[72px] truncate font-medium">{peer.name}</span>
-                  {peer.isHost && (
-                    <span className="rounded bg-white/15 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide">
-                      Host
-                    </span>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Right: Voice Controls, Source Picker, Leave */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onToggleMic}
-            className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border transition ${
-              localMicOn
-                ? 'border-[#22C55E]/40 bg-[#22C55E]/15 text-[#22C55E]'
-                : 'border-white/10 bg-white/5 text-[#8E8E98] hover:bg-white/10 hover:text-[#F4F4F6]'
-            }`}
-            aria-label={localMicOn ? 'Mute microphone' : 'Enable voice chat'}
-            title={localMicOn ? 'Mute microphone' : 'Enable voice chat'}
-          >
-            {localMicOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
-          </button>
-
-          <div
-            className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 lg:flex"
-            title="Partner Voice Volume"
-          >
-            <Headphones className="h-3.5 w-3.5 text-[#8E8E98]" />
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={voiceVolume}
-              onChange={(e) => setVoiceVolume(Number(e.target.value))}
-              aria-label="Voice volume"
-              className="cinema-slider w-16"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenSourceModal}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-medium text-[#F4F4F6] transition hover:bg-white/10"
-            title="Select or switch media source"
-          >
-            <Film className="h-4 w-4" />
-            <span className="hidden sm:inline">Source</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onLeave}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444] transition hover:bg-[#EF4444]/20"
-            aria-label="Leave room"
-            title="Leave room"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-        {connectionStatus !== 'connected' && connectionDetail && (
-          <div role="status" className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-xs text-[#8E8E98]">
-            <span className="flex-1">{connectionDetail}</span>
-            {(connectionStatus === 'failed' || (connectionStatus === 'connecting' && !connectionDetail.startsWith('Checking') && !connectionDetail.startsWith('TURN relay enabled'))) && (
-              <button type="button" onClick={onRetryRelay} className="min-h-[44px] rounded-lg bg-white/10 px-3 font-medium text-[#F4F4F6] hover:bg-white/20">
-                Retry with TURN
-              </button>
-            )}
-          </div>
-        )}
       </div>
+
+      <div className="pw-presence-row">
+        <div className="pw-presence-group">
+          <Presence name={localName} host={isHost} speaking={localSpeaking} />
+          {peerList.length ? peerList.map((peer) => <Presence key={peer.id} name={peer.name} host={peer.isHost} speaking={peer.isSpeaking} />) : <Presence name="Partner" waiting />}
+        </div>
+        <button type="button" className="pw-connection-button" onClick={() => { setSettingsOpen((v) => !v); onHoverChange(!settingsOpen); }} aria-expanded={settingsOpen} aria-controls="pw-room-settings" title="Connection and audio settings">
+          <span className={`pw-status-dot is-${tone}`} />
+          <span className="pw-connection-label">{label}</span>
+          <Settings2 size={16} className="pw-connection-icon" aria-hidden="true" />
+        </button>
+      </div>
+
+      {connectionStatus === 'connected' && streamStats.icePath && (
+        <div data-testid="ice-path" className="pw-ice-path">{streamStats.icePath === 'relay' ? 'TURN relay' : 'Direct P2P'}{streamStats.degraded ? ' · Adaptive quality' : ''}</div>
+      )}
+
+      {showConnectionAlert && connectionDetail && (
+        <div role="status" className="pw-connection-alert">
+          <span>{connectionDetail}</span>
+          {canRetry && <button type="button" onClick={onRetryRelay} className="pw-text-button">Retry with TURN</button>}
+        </div>
+      )}
+
+      {settingsOpen && (
+        <section id="pw-room-settings" className="pw-room-settings" aria-label="Room settings">
+          <div className="pw-settings-title">
+            <h2>Room settings</h2>
+            <button className="pw-icon-button" onClick={() => { setSettingsOpen(false); onHoverChange(false); }} aria-label="Close room settings" type="button"><ChevronDown size={19} /></button>
+          </div>
+          <div className="pw-setting-details" role="status">
+            <span>Room {credentials?.visualCode ?? '—'}</span>
+            <span>{rttMs !== null ? `${rttMs} ms latency` : 'Latency —'}</span>
+            <span>{Math.abs(driftSeconds).toFixed(2)}s drift</span>
+            {streamStats.icePath && <span>{streamStats.icePath === 'relay' ? 'TURN relay' : 'Direct P2P'}</span>}
+          </div>
+          {connectionDetail && !showConnectionAlert && <p className="pw-settings-note">{connectionDetail}</p>}
+          <label className="pw-volume-setting">Movie volume
+            <input className="cinema-slider" type="range" min={0} max={1} step={0.05} value={movieMuted ? 0 : movieVolume} onChange={(e) => { const value = Number(e.target.value); setMovieVolume(value); if (value > 0 && movieMuted) setMovieMuted(false); }} aria-label="Movie volume" />
+          </label>
+          <label className="pw-volume-setting">Partner voice
+            <input className="cinema-slider" type="range" min={0} max={1} step={0.05} value={voiceVolume} onChange={(e) => setVoiceVolume(Number(e.target.value))} aria-label="Voice volume" />
+          </label>
+          {canRetry && !showConnectionAlert && <button type="button" onClick={onRetryRelay} className="pw-text-button">Retry with TURN</button>}
+        </section>
+      )}
     </header>
   );
 }

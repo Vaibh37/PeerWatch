@@ -16,6 +16,9 @@ function isEditableElement(target: EventTarget | null): boolean {
     tag === 'input' ||
     tag === 'textarea' ||
     tag === 'select' ||
+    tag === 'button' ||
+    tag === 'summary' ||
+    tag === 'a' ||
     target.isContentEditable
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronDown, MessageSquare } from 'lucide-react';
 import {
   compareFingerprints,
   computeFileFingerprint,
@@ -43,6 +44,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
   const adapterRef = useRef<PlayerAdapter | null>(null);
   const heartbeatRef = useRef<number | null>(null);
   const pausedByPartnerBufferRef = useRef(false);
+  const chatBeforeCinema = useRef<boolean | null>(null);
 
   const [remoteMovieStream, setRemoteMovieStream] = useState<MediaStream | null>(null);
   const [hoveringControls, setHoveringControls] = useState(false);
@@ -57,6 +59,10 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
   const sourceModalOpen = useRoomStore((s) => s.sourceModalOpen);
   const setSourceModalOpen = useRoomStore((s) => s.setSourceModalOpen);
   const setIsFullscreen = useRoomStore((s) => s.setIsFullscreen);
+  const isFullscreen = useRoomStore((s) => s.isFullscreen);
+  const chatOpen = useRoomStore((s) => s.chatOpen);
+  const setChatOpen = useRoomStore((s) => s.setChatOpen);
+  const unreadChatCount = useRoomStore((s) => s.unreadChatCount);
 
   const isHost = Boolean(localPeerId && hostId === localPeerId);
   const canControlPlayback = isHost;
@@ -91,7 +97,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
   const connectionStatus = useRoomStore((s) => s.connectionStatus);
   const { controlsVisible, hideCursor, registerActivity } = useAutoHide({
     isPlaying,
-    isSuspended: hoveringControls || typingInChat || sourceModalOpen,
+    isSuspended: !isFullscreen || hoveringControls || typingInChat || sourceModalOpen || chatOpen,
   });
 
   const sendCurrentStateToPeer = useCallback((targetPeerId?: string) => {
@@ -418,6 +424,10 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
 
     clientRef.current = client;
     store.enterRoom(credentials, client.localPeerId, displayName);
+    // Chat is part of the default portrait experience, not an overlay.
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px) and (orientation: portrait)').matches) {
+      useRoomStore.getState().setChatOpen(true);
+    }
     void client.connect(credentials);
 
     return () => {
@@ -490,10 +500,43 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
     const onFsChange = () => {
       const active = Boolean(document.fullscreenElement) || viewportFullscreen;
       setIsFullscreen(active);
+      if (!active && chatBeforeCinema.current !== null) {
+        useRoomStore.getState().setChatOpen(chatBeforeCinema.current);
+        chatBeforeCinema.current = null;
+      }
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, [setIsFullscreen, viewportFullscreen]);
+
+  // iOS and Android keyboards can shrink the visual viewport independently of
+  // the layout viewport. Keep the composer in the visible area without zoom hacks.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const container = stageContainerRef.current;
+    if (!viewport || !container) return;
+    let animation = 0;
+    const update = () => {
+      if (Math.abs(viewport.scale - 1) > 0.02) return;
+      container.style.setProperty('--pw-viewport-height', `${Math.round(viewport.height)}px`);
+      if (typingInChat) {
+        window.cancelAnimationFrame(animation);
+        animation = window.requestAnimationFrame(() => {
+          const focused = document.activeElement;
+          if (focused instanceof HTMLElement && container.contains(focused)) focused.scrollIntoView({ block: 'nearest' });
+        });
+      }
+    };
+    update();
+    viewport.addEventListener('resize', update);
+    window.addEventListener('orientationchange', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', update);
+      window.cancelAnimationFrame(animation);
+      container.style.removeProperty('--pw-viewport-height');
+    };
+  }, [typingInChat]);
 
   const handleAdapterReady = useCallback((adapter: PlayerAdapter | null) => {
     adapterRef.current = adapter;
@@ -632,9 +675,16 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
     if (viewportFullscreen) {
       setViewportFullscreen(false);
       setIsFullscreen(false);
+      if (chatBeforeCinema.current !== null) {
+        useRoomStore.getState().setChatOpen(chatBeforeCinema.current);
+        chatBeforeCinema.current = null;
+      }
       return;
     }
 
+    // Fullscreen should start distraction-free. Restore the prior chat layout on exit.
+    chatBeforeCinema.current = useRoomStore.getState().chatOpen;
+    useRoomStore.getState().setChatOpen(false);
     if (typeof container.requestFullscreen === 'function') {
       void container.requestFullscreen().catch(() => {
         setViewportFullscreen(true);
@@ -860,68 +910,70 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
     },
   });
 
+  const sourceLabel = source.mode === 'youtube' ? 'YouTube' : source.mode === 'local-stream' ? 'P2P Stream' : source.mode === 'local-sync' ? '4K Sync' : 'Choose source';
+
   return (
-    <div
-      ref={stageContainerRef}
-      className={`relative h-full w-full overflow-hidden bg-[#08080A] ${
-        viewportFullscreen ? 'viewport-fullscreen' : ''
-      }`}
-    >
+    <div ref={stageContainerRef} className={`pw-room ${isFullscreen ? 'pw-cinema' : ''} ${viewportFullscreen ? 'viewport-fullscreen' : ''}`}>
       <TopBar
         visible={controlsVisible || connectionStatus !== 'connected'}
         isHost={isHost}
-        onToggleMic={() => void toggleMic()}
-        onOpenSourceModal={() => setSourceModalOpen(true)}
         onLeave={onExit}
         onRetryRelay={() => clientRef.current?.retryWithRelay()}
         onHoverChange={setHoveringControls}
       />
 
-      <VideoStage
-        isHost={isHost}
-        remoteMovieStream={remoteMovieStream}
-        hideCursor={hideCursor}
-        onAdapterReady={handleAdapterReady}
-        onLocalStreamCaptured={handleLocalStreamCaptured}
-        onPlayerEvent={handlePlayerEvent}
-        onOpenSourceModal={() => setSourceModalOpen(true)}
-      />
+      <main className={`pw-room-main ${chatOpen ? 'pw-has-chat' : ''}`}>
+        <section className="pw-watch" aria-label="Watch together">
+          <div className="pw-stage">
+            <VideoStage
+              isHost={isHost}
+              remoteMovieStream={remoteMovieStream}
+              hideCursor={hideCursor}
+              onAdapterReady={handleAdapterReady}
+              onLocalStreamCaptured={handleLocalStreamCaptured}
+              onPlayerEvent={handlePlayerEvent}
+              onOpenSourceModal={() => setSourceModalOpen(true)}
+            />
+            {/* A cross-origin YouTube iframe cannot forward pointer events. */}
+            <CinemaWakeLayer active={source.mode === 'youtube' && hideCursor} onReveal={registerActivity} />
+            <ReactionOverlay />
+            <AutoplayOverlay visible={autoplayBlocked} onUnlock={handleUnlockAutoplay} />
+          </div>
 
-      {/* A cross-origin YouTube iframe cannot forward pointer events to this page. */}
-      <CinemaWakeLayer active={source.mode === 'youtube' && hideCursor} onReveal={registerActivity} />
+          <div className="pw-ready-region">
+            <ReadyBanner isHost={isHost} onToggleReady={handleToggleReady} onStartNow={handleStartNow} />
+          </div>
 
-      <ReactionOverlay />
+          <ControlBar
+            visible={controlsVisible}
+            canControlPlayback={canControlPlayback}
+            onTogglePlay={handleTogglePlay}
+            onSeek={handleSeek}
+            onSeekDelta={handleSeekDelta}
+            onToggleMic={() => void toggleMic()}
+            onToggleFullscreen={handleToggleFullscreen}
+            onHoverChange={setHoveringControls}
+          />
 
-      <AutoplayOverlay
-        visible={autoplayBlocked}
-        onUnlock={handleUnlockAutoplay}
-      />
+          <div className={`pw-media-details ${controlsVisible ? '' : 'pw-controls-hidden'}`}>
+            <h1 title={source.title}>{source.mode === 'none' ? 'Private room' : source.title || sourceLabel}</h1>
+            <div className="pw-media-actions">
+              <button type="button" className="pw-source-button" aria-label="Select or switch media source" onClick={() => setSourceModalOpen(true)}>{sourceLabel}<ChevronDown size={16} /></button>
+              <button type="button" className={`pw-icon-button pw-chat-toggle ${chatOpen ? 'is-active' : ''}`} onClick={() => setChatOpen(!chatOpen)} aria-pressed={chatOpen} aria-label="Toggle chat" title="Toggle chat (C)">
+                <MessageSquare size={21} />
+                {!chatOpen && unreadChatCount > 0 && <span className="pw-unread">{unreadChatCount > 9 ? '9+' : unreadChatCount}</span>}
+              </button>
+            </div>
+          </div>
+        </section>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-28 z-30 px-3">
-        <ReadyBanner
-          isHost={isHost}
-          onToggleReady={handleToggleReady}
-          onStartNow={handleStartNow}
+        <FloatingChat
+          onSendMessage={handleSendMessage}
+          onSendReaction={handleSendReaction}
+          onHoverChange={setHoveringControls}
+          onTypingChange={setTypingInChat}
         />
-      </div>
-
-      <ControlBar
-        visible={controlsVisible}
-        canControlPlayback={canControlPlayback}
-        onTogglePlay={handleTogglePlay}
-        onSeek={handleSeek}
-        onSeekDelta={handleSeekDelta}
-        onSendReaction={handleSendReaction}
-        onToggleFullscreen={handleToggleFullscreen}
-        onHoverChange={setHoveringControls}
-      />
-
-      <FloatingChat
-        onSendMessage={handleSendMessage}
-        onSendReaction={handleSendReaction}
-        onHoverChange={setHoveringControls}
-        onTypingChange={setTypingInChat}
-      />
+      </main>
 
       <SourceModal
         open={sourceModalOpen}

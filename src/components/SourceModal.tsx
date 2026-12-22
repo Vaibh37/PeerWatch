@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Film, HardDrive, Radio, TriangleAlert, X, Youtube } from 'lucide-react';
 import { usesAndroidCanvasCapture } from '../lib/movieCapture';
 import { supportsLocalCaptureStream } from '../lib/fileFingerprint';
@@ -33,6 +33,35 @@ export function SourceModal({
   const streamInputRef = useRef<HTMLInputElement | null>(null);
   const syncInputRef = useRef<HTMLInputElement | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    const dialog = dialogRef.current;
+    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]):not([type="file"]), [tabindex="0"]') ?? []);
+    focusables()[0]?.focus();
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); onCloseRef.current(); }
+      if (event.key !== 'Tab') return;
+      const elements = focusables();
+      const first = elements[0], last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener('keydown', keyboard);
+    return () => {
+      document.removeEventListener('keydown', keyboard);
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open && currentMode !== 'none') setActiveTab(currentMode);
+  }, [open, currentMode]);
+
   if (!open) return null;
 
   const canCaptureStream = supportsLocalCaptureStream();
@@ -52,12 +81,12 @@ export function SourceModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      className="pw-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
       aria-label="Choose video source"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#111114] p-5 shadow-2xl shadow-black/80">
+      <div ref={dialogRef} className="pw-source-dialog">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Film className="h-5 w-5 text-[#F4F4F6]" />
@@ -79,6 +108,7 @@ export function SourceModal({
           <button
             type="button"
             onClick={() => setActiveTab('youtube')}
+            aria-pressed={activeTab === 'youtube'}
             className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition ${
               activeTab === 'youtube'
                 ? 'bg-white text-[#08080A]'
@@ -91,6 +121,7 @@ export function SourceModal({
           <button
             type="button"
             onClick={() => setActiveTab('local-stream')}
+            aria-pressed={activeTab === 'local-stream'}
             className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition ${
               activeTab === 'local-stream'
                 ? 'bg-white text-[#08080A]'
@@ -103,6 +134,7 @@ export function SourceModal({
           <button
             type="button"
             onClick={() => setActiveTab('local-sync')}
+            aria-pressed={activeTab === 'local-sync'}
             className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition ${
               activeTab === 'local-sync'
                 ? 'bg-white text-[#08080A]'
@@ -128,8 +160,7 @@ export function SourceModal({
                   if (ytError) setYtError(null);
                 }}
                 placeholder="https://www.youtube.com/watch?v=... or video ID"
-                className="min-h-[44px] w-full rounded-xl border border-white/10 bg-[#08080A] px-3.5 text-sm text-[#F4F4F6] placeholder-[#8E8E98] outline-none focus:border-white/30"
-                autoFocus
+                className="min-h-[44px] w-full rounded-xl border border-white/10 bg-[#08080A] px-3.5 text-base text-[#F4F4F6] placeholder-[#8E8E98] outline-none focus:border-white/30"
               />
               {ytError && <p className="text-xs text-[#EF4444]">{ytError}</p>}
               <button
