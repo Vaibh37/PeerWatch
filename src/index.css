@@ -461,3 +461,42 @@ input[type="range"].cinema-slider::-moz-range-thumb { height: 13px; width: 13px;
   .pw-connection-label { max-width: 76px; }
   .pw-stage-empty .pw-empty-description { margin: 5px auto 8px; }
 }
+
+/* The native fullscreen element is the viewport. Its inner room can rotate
+   independently when the browser or OS refuses to rotate the actual screen. */
+.pw-fullscreen-shell {
+  position: relative; width: 100%; height: 100%; overflow: hidden; background: #000;
+}
+.pw-fullscreen-shell:fullscreen { width: 100%; height: 100%; background: #000; }
+
+/* Only touch-device cinema mode rotates, and only while the viewport remains
+   portrait. A real landscape rotation immediately removes this transform. */
+@media (orientation: portrait) {
+  .pw-room.pw-cinema.pw-mobile-cinema {
+    position: absolute; top: 50%; left: 50%; inset-inline-end: auto;
+    width: 100vh; height: 100vw;
+    width: 100dvh; height: 100dvw;
+    min-height: 0; max-width: none; max-height: none;
+    transform: translate(-50%, -50%) rotate(90deg);
+    transform-origin: center; overflow: hidden;
+    padding: 0;
+  }
+  .pw-mobile-cinema .pw-header {
+    top: env(safe-area-inset-right);
+    padding-inline: max(var(--pw-gutter), env(safe-area-inset-top)) max(var(--pw-gutter), env(safe-area-inset-bottom));
+  }
+  .pw-mobile-cinema .pw-header .pw-presence-row { display: none; }
+  .pw-mobile-cinema .pw-header-line { min-height: 48px; }
+  .pw-mobile-cinema .pw-transport {
+    bottom: calc(55px + env(safe-area-inset-left));
+    padding-inline: max(var(--pw-gutter), env(safe-area-inset-top)) max(var(--pw-gutter), env(safe-area-inset-bottom));
+  }
+  .pw-mobile-cinema .pw-media-details {
+    padding: 0 max(var(--pw-gutter), env(safe-area-inset-bottom)) env(safe-area-inset-left) max(var(--pw-gutter), env(safe-area-inset-top));
+  }
+  .pw-mobile-cinema .pw-ready-region { bottom: calc(108px + env(safe-area-inset-left)); }
+  .pw-mobile-cinema .pw-ready-banner { padding-block: 6px; }
+  .pw-mobile-cinema .pw-chat { bottom: calc(113px + env(safe-area-inset-left)); height: min(60%, 270px); min-height: 0; }
+  .pw-mobile-cinema .pw-modal-backdrop { align-items: center; padding: 12px; }
+  .pw-mobile-cinema .pw-source-dialog { max-width: 500px; border-radius: 8px; border-bottom: 1px solid #444; }
+}
