@@ -104,6 +104,14 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
 
       // 3. Ready States
       await guest.page.getByRole('button', { name: 'I’m Ready' }).click();
+      await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
+      await expect(host.page.getByText(/Partner is ready/i)).toBeVisible();
+      await guest.page.getByRole('button', { name: /Connection and audio settings/ }).click();
+      await expect(guest.page.getByRole('checkbox', { name: /Auto-pause if partner buffers or disconnects/ })).toBeChecked();
+      await guest.page.getByRole('button', { name: 'Mark not ready' }).click();
+      await guest.page.getByRole('button', { name: 'Close room settings' }).click();
+      await expect(guest.page.getByRole('button', { name: 'I’m Ready' })).toBeVisible();
+      await guest.page.getByRole('button', { name: 'I’m Ready' }).click();
       await expect(host.page.getByText(/Partner is ready/i)).toBeVisible();
 
       await host.page.getByRole('button', { name: 'I’m Ready' }).click();
@@ -162,11 +170,15 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
         )
         .toBe(true);
 
+      await expect(host.page.locator('.pw-ready-banner')).toHaveCount(0);
+      await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
+
       // 5. Deterministic Host Failover (4K Sync mode)
       await host.context.close();
 
       await expect(guest.page.getByText('You are now the host')).toBeVisible({ timeout: 20_000 });
       await expect(guest.page.locator('header').getByText('Host', { exact: true })).toBeVisible();
+      await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
     } finally {
       await host.context.close().catch(() => {});
       await guest.context.close().catch(() => {});

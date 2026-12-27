@@ -17,11 +17,9 @@ export function ReadyBanner({
   const localReady = useRoomStore((s) => s.localReady);
   const readyGateDismissed = useRoomStore((s) => s.readyGateDismissed);
   const peers = useRoomStore((s) => s.peers);
-  const autoPause = useRoomStore((s) => s.autoPauseOnPartnerBuffer);
-  const setAutoPause = useRoomStore((s) => s.setAutoPauseOnPartnerBuffer);
 
   const peerList = Object.values(peers);
-  if (source.mode === 'none' || isPlaying || readyGateDismissed) {
+  if (source.mode === 'none' || isPlaying || readyGateDismissed || (!isHost && localReady)) {
     return null;
   }
 
@@ -41,19 +39,8 @@ export function ReadyBanner({
                   ? allPeersReady
                     ? 'Partner is ready. Mark ready or start.'
                     : 'Waiting for your partner'
-                  : localReady
-                    ? 'You are ready. Waiting for the host.'
-                    : 'Mark ready when your video is loaded'}
+                  : 'Mark ready when your video is loaded'}
           </p>
-          <label className="mt-1.5 inline-flex cursor-pointer items-center gap-2 text-xs text-[#8E8E98]">
-            <input
-              type="checkbox"
-              checked={autoPause}
-              onChange={(e) => setAutoPause(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-white/20 bg-[#111114] accent-white"
-            />
-            <span>Auto-pause if partner buffers or disconnects</span>
-          </label>
         </div>
 
         <div className="flex items-center gap-2">
