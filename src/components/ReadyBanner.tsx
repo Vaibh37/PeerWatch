@@ -27,9 +27,9 @@ export function ReadyBanner({
   const everyoneReady = localReady && (peerList.length === 0 || allPeersReady);
 
   return (
-    <div className="pw-ready-banner">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
+    <div className={`pw-ready-banner ${isHost ? 'is-host' : 'is-guest'}`}>
+      <div className="pw-ready-layout">
+        <div className="pw-ready-copy">
           <p className="text-sm font-medium text-[#F4F4F6]">
             {peerList.length === 0
               ? 'Waiting for your partner to join'
@@ -43,7 +43,7 @@ export function ReadyBanner({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="pw-ready-actions">
           <button
             type="button"
             onClick={onToggleReady}
@@ -62,7 +62,7 @@ export function ReadyBanner({
             <button
               type="button"
               onClick={onStartNow}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#08080A] transition hover:bg-white/90"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#08080A] transition hover:bg-white/90"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               {everyoneReady ? 'Start Playback' : 'Start Now'}

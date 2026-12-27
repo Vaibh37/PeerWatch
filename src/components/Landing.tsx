@@ -20,7 +20,8 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
   const [displayName, setDisplayName] = useState('');
   const [inviteInput, setInviteInput] = useState(initialInviteFragment ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<'create' | 'join' | null>(null);
+  const busy = busyAction !== null;
   const [relayPreferred, setRelayPreferred] = useState(() => inviteRequestsRelay(window.location.href));
   const pushToast = useRoomStore((s) => s.pushToast);
 
@@ -33,7 +34,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
   const resolvedName = displayName.trim() || 'Guest';
 
   const handleCreateRoom = async () => {
-    setBusy(true);
+    setBusyAction('create');
     setError(null);
     try {
       const credentials = await createRoomCredentials();
@@ -52,13 +53,13 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create room.');
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const handleJoinRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
+    setBusyAction('join');
     setError(null);
     try {
       const parsed = await parseRoomInvite(inviteInput);
@@ -73,7 +74,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not join room.');
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -91,7 +92,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
             Display name
             <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Alex" maxLength={24} autoComplete="nickname" />
           </label>
-          <button type="button" disabled={busy} onClick={() => void handleCreateRoom()} className="pw-primary-button">Start Private Room <ArrowRight size={17} /></button>
+          <button type="button" disabled={busy} onClick={() => void handleCreateRoom()} className="pw-primary-button">{busyAction === 'create' ? 'Creating room…' : 'Start Private Room'} <ArrowRight size={17} /></button>
 
           <div className="pw-form-divider"><span>or</span></div>
           <form onSubmit={(e) => void handleJoinRoom(e)} className="pw-join-form">
@@ -100,7 +101,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
               <input type="text" value={inviteInput} onChange={(e) => { setInviteInput(e.target.value); if (inviteRequestsRelay(e.target.value)) setRelayPreferred(true); if (error) setError(null); }} placeholder="Paste full invite link or #CODE.secret..." autoCapitalize="off" autoCorrect="off" spellCheck={false} />
             </label>
             {error && <p role="alert" className="pw-form-error">{error}</p>}
-            <button type="submit" disabled={busy || !inviteInput.trim()} className="pw-secondary-button"><span>Join Room</span><ArrowRight size={19} /></button>
+            <button type="submit" disabled={busy || !inviteInput.trim()} className="pw-secondary-button"><span>{busyAction === 'join' ? 'Joining room…' : 'Join Room'}</span><ArrowRight size={19} /></button>
           </form>
 
           <label className="pw-relay-option">

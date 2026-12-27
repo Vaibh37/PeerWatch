@@ -946,6 +946,16 @@ export function RoomView({ credentials, displayName, expectsPartner, onExit }: R
   });
 
   const sourceLabel = source.mode === 'youtube' ? 'YouTube' : source.mode === 'local-stream' ? 'P2P Stream' : source.mode === 'local-sync' ? '4K Sync' : 'Choose source';
+  const mediaTitle = source.mode === 'none' ? 'Private room' : source.mode === 'youtube' && (!source.title || /^YouTube \(/.test(source.title)) ? 'YouTube video' : source.title || sourceLabel;
+  const mediaActions = (
+    <>
+      <button type="button" className="pw-source-button" aria-label="Select or switch media source" onClick={() => setSourceModalOpen(true)}>{sourceLabel}<ChevronDown size={16} /></button>
+      <button type="button" className={`pw-icon-button pw-chat-toggle ${chatOpen ? 'is-active' : ''}`} onClick={() => setChatOpen(!chatOpen)} aria-pressed={chatOpen} aria-label="Toggle chat" title="Toggle chat (C)">
+        <MessageSquare size={21} />
+        {!chatOpen && unreadChatCount > 0 && <span className="pw-unread">{unreadChatCount > 9 ? '9+' : unreadChatCount}</span>}
+      </button>
+    </>
+  );
 
   return (
     <div ref={fullscreenShellRef} className={`pw-fullscreen-shell ${viewportFullscreen ? 'viewport-fullscreen' : ''}`}>
@@ -984,6 +994,7 @@ export function RoomView({ credentials, displayName, expectsPartner, onExit }: R
 
           <ControlBar
             visible={controlsVisible}
+            cinemaActions={isFullscreen ? mediaActions : undefined}
             canControlPlayback={canControlPlayback}
             onTogglePlay={handleTogglePlay}
             onSeek={handleSeek}
@@ -993,16 +1004,10 @@ export function RoomView({ credentials, displayName, expectsPartner, onExit }: R
             onHoverChange={setHoveringControls}
           />
 
-          <div className={`pw-media-details ${controlsVisible ? '' : 'pw-controls-hidden'}`}>
-            <h1 title={source.title}>{source.mode === 'none' ? 'Private room' : source.title || sourceLabel}</h1>
-            <div className="pw-media-actions">
-              <button type="button" className="pw-source-button" aria-label="Select or switch media source" onClick={() => setSourceModalOpen(true)}>{sourceLabel}<ChevronDown size={16} /></button>
-              <button type="button" className={`pw-icon-button pw-chat-toggle ${chatOpen ? 'is-active' : ''}`} onClick={() => setChatOpen(!chatOpen)} aria-pressed={chatOpen} aria-label="Toggle chat" title="Toggle chat (C)">
-                <MessageSquare size={21} />
-                {!chatOpen && unreadChatCount > 0 && <span className="pw-unread">{unreadChatCount > 9 ? '9+' : unreadChatCount}</span>}
-              </button>
-            </div>
-          </div>
+          {!isFullscreen && <div className={`pw-media-details ${controlsVisible ? '' : 'pw-controls-hidden'}`}>
+            <h1 title={mediaTitle}>{mediaTitle}</h1>
+            <div className="pw-media-actions">{mediaActions}</div>
+          </div>}
         </section>
 
         <FloatingChat

@@ -103,7 +103,7 @@ export function SourceModal({
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-[#08080A] p-1">
+        <div className="pw-source-tabs mt-4 grid grid-cols-3 gap-1.5 rounded-lg border border-white/10 bg-[#080808] p-1">
           <button
             type="button"
             onClick={() => setActiveTab('youtube')}
@@ -158,13 +158,19 @@ export function SourceModal({
                   setYtInput(e.target.value);
                   if (ytError) setYtError(null);
                 }}
-                placeholder="https://www.youtube.com/watch?v=... or video ID"
-                className="min-h-[44px] w-full rounded-xl border border-white/10 bg-[#08080A] px-3.5 text-base text-[#F4F4F6] placeholder-[#8E8E98] outline-none focus:border-white/30"
+                aria-label="YouTube link or video ID"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode="url"
+                placeholder="Paste a YouTube link or video ID"
+                className="min-h-[48px] w-full rounded-lg border border-white/20 bg-[#080808] px-3.5 text-base text-[#F4F4F6] placeholder-[#8E8E98] outline-none focus:border-white/50"
               />
               {ytError && <p className="text-xs text-[#EF4444]">{ytError}</p>}
               <button
                 type="submit"
-                className="min-h-[44px] w-full rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
+                disabled={!ytInput.trim()}
+                className="min-h-[48px] w-full rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
               >
                 Load YouTube Video
               </button>
@@ -215,7 +221,7 @@ export function SourceModal({
                   <button
                     type="button"
                     onClick={() => streamInputRef.current?.click()}
-                    className="min-h-[44px] w-full rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
+                    className="min-h-[48px] w-full rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
                   >
                     Choose Local Video to Stream
                   </button>
@@ -246,7 +252,7 @@ export function SourceModal({
               <button
                 type="button"
                 onClick={() => syncInputRef.current?.click()}
-                className="min-h-[44px] w-full rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
+                className="min-h-[48px] w-full rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
               >
                 Open Local Video File (4K Sync)
               </button>
