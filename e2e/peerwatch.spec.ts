@@ -403,11 +403,61 @@ test('mobile fullscreen requests landscape orientation and releases it on exit',
     await expect.poll(() => page.evaluate(() =>
       (window as unknown as { __cinemaRotation: { locks: string[] } }).__cinemaRotation.locks
     )).toEqual(['landscape']);
+    // Even if the native request resolves without rotating (as in Chromium emulation),
+    // the actual video stage must be landscape inside the portrait screen.
+    await expect.poll(() => page.locator('.pw-stage').evaluate(el => el.clientWidth > el.clientHeight)).toBe(true);
     await page.getByRole('button', { name: 'Exit fullscreen' }).click();
     await expect(page.locator('.pw-room')).not.toHaveClass(/pw-cinema/);
     await expect.poll(() => page.evaluate(() =>
       (window as unknown as { __cinemaRotation: { unlocks: number } }).__cinemaRotation.unlocks
     )).toBeGreaterThan(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('mobile fullscreen rotates the cinema even when the browser rejects rotation and native fullscreen', async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173',
+    viewport: { width: 390, height: 844 },
+    screen: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      Object.defineProperty(Element.prototype, 'requestFullscreen', {
+        configurable: true, value: async () => { throw new Error('Fullscreen denied'); },
+      });
+      Object.defineProperty(screen, 'orientation', {
+        configurable: true, value: {
+          lock: async () => { throw new Error('Orientation lock denied'); },
+          unlock: () => {},
+        },
+      });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start Private Room' }).click();
+    await page.getByRole('button', { name: 'Enter fullscreen' }).click();
+    await expect(page.locator('.pw-fullscreen-shell')).toHaveClass(/viewport-fullscreen/);
+    const room = page.locator('.pw-room');
+    await expect(room).toHaveClass(/pw-mobile-cinema/);
+    await expect.poll(() => room.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const transform = getComputedStyle(el).transform;
+      return el.clientWidth > el.clientHeight && transform !== 'none' &&
+        rect.x >= -1 && rect.y >= -1 &&
+        rect.right <= window.innerWidth + 1 && rect.bottom <= window.innerHeight + 1;
+    })).toBe(true);
+    // Real device rotation must not cause double rotation.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(() => room.evaluate(el => getComputedStyle(el).transform)).toBe('none');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => room.evaluate(el => getComputedStyle(el).transform !== 'none')).toBe(true);
+    await page.getByRole('button', { name: 'Exit fullscreen' }).click();
+    await expect(room).not.toHaveClass(/pw-cinema/);
+    await expect.poll(() => room.evaluate(el => getComputedStyle(el).transform)).toBe('none');
   } finally {
     await context.close();
   }

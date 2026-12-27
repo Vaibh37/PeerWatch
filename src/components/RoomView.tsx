@@ -38,6 +38,7 @@ interface RoomViewProps {
 }
 
 export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
+  const fullscreenShellRef = useRef<HTMLDivElement | null>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<PeerWatchClient | null>(null);
   const syncEngineRef = useRef<SyncEngine>(new SyncEngine());
@@ -50,6 +51,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
   const [hoveringControls, setHoveringControls] = useState(false);
   const [typingInChat, setTypingInChat] = useState(false);
   const [viewportFullscreen, setViewportFullscreen] = useState(false);
+  const [mobileCinema, setMobileCinema] = useState(false);
 
   const localPeerId = useRoomStore((s) => s.localPeerId);
   const hostId = useRoomStore((s) => s.hostId);
@@ -512,11 +514,9 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
   // Native mobile fullscreen unlocks the Screen Orientation API on supporting browsers.
   // Keep desktop windows and inline playback untouched, and release the lock on exit.
   useEffect(() => {
-    const container = stageContainerRef.current;
-    if (!isFullscreen || !container ||
-        (!viewportFullscreen && document.fullscreenElement !== container)) return;
-    if (!window.matchMedia('(pointer: coarse)').matches ||
-        Math.min(window.screen.width, window.screen.height) > 1024) return;
+    const shell = fullscreenShellRef.current;
+    if (!isFullscreen || !mobileCinema || !shell ||
+        (!viewportFullscreen && document.fullscreenElement !== shell)) return;
 
     const orientation = window.screen.orientation as (ScreenOrientation & {
       lock?: (value: 'landscape') => Promise<void>;
@@ -525,7 +525,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
     if (typeof orientation?.lock !== 'function') return;
 
     // Some mobile browsers reject orientation locking, particularly in viewport-only
-    // fullscreen. Keep cinema mode usable and let the device rotate normally.
+    // fullscreen. CSS supplies a sideways cinema in portrait until native rotation occurs.
     try {
       void orientation.lock('landscape').catch(() => {});
     } catch { /* Unsupported or restricted by the browser. */ }
@@ -533,7 +533,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
     return () => {
       try { orientation.unlock?.(); } catch { /* Fullscreen may already have released it. */ }
     };
-  }, [isFullscreen, viewportFullscreen]);
+  }, [isFullscreen, mobileCinema, viewportFullscreen]);
 
   // iOS and Android keyboards can shrink the visual viewport independently of
   // the layout viewport. Keep the composer in the visible area without zoom hacks.
@@ -690,7 +690,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
   );
 
   const handleToggleFullscreen = useCallback(() => {
-    const container = stageContainerRef.current;
+    const container = fullscreenShellRef.current;
     if (!container) return;
 
     if (document.fullscreenElement) {
@@ -707,6 +707,13 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
       }
       return;
     }
+
+    // Phones can report a fine primary pointer in desktop-site mode. Recognize
+    // narrow touch screens as well as coarse-pointer phones and touch tablets.
+    const shortEdge = Math.min(window.screen.width, window.screen.height);
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    setMobileCinema(shortEdge <= 1024 && (coarsePointer ||
+      (navigator.maxTouchPoints > 0 && shortEdge <= 600)));
 
     // Fullscreen should start distraction-free. Restore the prior chat layout on exit.
     chatBeforeCinema.current = useRoomStore.getState().chatOpen;
@@ -939,7 +946,8 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
   const sourceLabel = source.mode === 'youtube' ? 'YouTube' : source.mode === 'local-stream' ? 'P2P Stream' : source.mode === 'local-sync' ? '4K Sync' : 'Choose source';
 
   return (
-    <div ref={stageContainerRef} className={`pw-room ${isFullscreen ? 'pw-cinema' : ''} ${viewportFullscreen ? 'viewport-fullscreen' : ''}`}>
+    <div ref={fullscreenShellRef} className={`pw-fullscreen-shell ${viewportFullscreen ? 'viewport-fullscreen' : ''}`}>
+      <div ref={stageContainerRef} className={`pw-room ${isFullscreen ? 'pw-cinema' : ''} ${isFullscreen && mobileCinema ? 'pw-mobile-cinema' : ''}`}>
       <TopBar
         visible={controlsVisible || connectionStatus !== 'connected'}
         isHost={isHost}
@@ -1010,6 +1018,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
         onSelectLocalStream={(file) => void handleSelectLocalStream(file)}
         onSelectLocalSync={(file) => void handleSelectLocalSync(file)}
       />
+      </div>
     </div>
   );
 }
