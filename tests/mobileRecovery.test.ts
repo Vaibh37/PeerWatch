@@ -50,7 +50,8 @@ describe('mobile network recovery', () => {
     first = mockRoom();
     const second = mockRoom();
     vi.mocked(joinRoom).mockReset().mockReturnValueOnce(first.room as never).mockReturnValue(second.room as never);
-    vi.mocked(resolveIceConfig).mockReset().mockResolvedValue(turn);
+    vi.mocked(resolveIceConfig).mockReset().mockImplementation(async (endpoint) =>
+      endpoint === '' ? { rtcConfig: { iceServers: [{ urls: 'stun:example.test:3478' }] }, hasTurn: false } : turn);
     callbacks = {
       onPeerJoin: vi.fn(), onPeerLeave: vi.fn(), onSync: vi.fn(), onSourceChange: vi.fn(),
       onStateRequest: vi.fn(), onPresence: vi.fn(), onChat: vi.fn(), onReaction: vi.fn(),
@@ -64,6 +65,30 @@ describe('mobile network recovery', () => {
   afterEach(async () => {
     await client.destroy();
     vi.useRealTimers();
+  });
+
+  it('opens a normal room with direct STUN only and never requests relay while waiting', async () => {
+    expect(resolveIceConfig).toHaveBeenCalledExactlyOnceWith('');
+    expect(joinRoom).toHaveBeenCalledWith(expect.objectContaining({
+      rtcConfig: { iceServers: [{ urls: 'stun:example.test:3478' }] },
+    }), credentials.roomId);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(resolveIceConfig).toHaveBeenCalledTimes(1);
+    first.join();
+    expect(client.getHasTurn()).toBe(false);
+    expect(callbacks.onConnectionStatus).toHaveBeenLastCalledWith('connected');
+  });
+
+  it('requests relay credentials immediately for an explicit relay invite', async () => {
+    await client.destroy();
+    window.history.replaceState(null, '', '/?relay=1');
+    vi.mocked(resolveIceConfig).mockClear();
+    client = new PeerWatchClient(callbacks);
+    await client.connect(credentials);
+    expect(resolveIceConfig).toHaveBeenCalledExactlyOnceWith();
+    expect(joinRoom).toHaveBeenLastCalledWith(expect.objectContaining({
+      rtcConfig: expect.objectContaining({ iceTransportPolicy: 'relay' }),
+    }), credentials.roomId);
   });
 
   it('keeps the peer and room on a four-second network interruption', async () => {
@@ -120,6 +145,9 @@ describe('mobile network recovery', () => {
   it('escalates a failed peer negotiation to relay-only', async () => {
     first.error('peer-connect-failed');
     await vi.advanceTimersByTimeAsync(1000);
+    expect(resolveIceConfig).toHaveBeenCalledTimes(2);
+    expect(resolveIceConfig).toHaveBeenNthCalledWith(1, '');
+    expect(resolveIceConfig).toHaveBeenNthCalledWith(2);
     expect(joinRoom).toHaveBeenLastCalledWith(expect.objectContaining({
       rtcConfig: expect.objectContaining({ iceTransportPolicy: 'relay' }),
     }), credentials.roomId);

@@ -25,10 +25,10 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
   const pushToast = useRoomStore((s) => s.pushToast);
 
   useEffect(() => {
-    // Preload the real provider script during landing; do not request credentials
-    // or solve a challenge until the user actually joins a room.
-    if (import.meta.env.VITE_TURNSTILE_SITE_KEY) void loadTurnstile().catch(() => {});
-  }, []);
+    // Only preload the provider when the user explicitly chooses relay mode.
+    // Normal room creation never contacts Turnstile unless a relay is needed.
+    if (relayPreferred && import.meta.env.VITE_TURNSTILE_SITE_KEY) void loadTurnstile().catch(() => {});
+  }, [relayPreferred]);
 
   const resolvedName = displayName.trim() || 'Guest';
 
@@ -105,7 +105,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
 
           <label className="pw-relay-option">
             <input type="checkbox" checked={relayPreferred} onChange={(e) => setRelayPreferred(e.target.checked)} />
-            <span><strong>Use TURN relay</strong><small>For mobile data or unreliable direct connections.</small></span>
+            <span><strong>Use TURN relay</strong><small>Optional: force relay for restrictive networks. Direct connections are tried automatically otherwise.</small></span>
           </label>
 
           <details className="pw-privacy-disclosure">

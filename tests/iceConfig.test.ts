@@ -9,6 +9,19 @@ afterEach(() => {
   challenge.mockReset();
 });
 describe('protected client ICE configuration', () => {
+  it('skips both verification and the broker when direct-only is requested', async () => {
+    vi.resetModules();
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'public-key');
+    vi.stubEnv('VITE_TURN_TOKEN_ENDPOINT', url);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { resolveIceConfig } = await import('../src/lib/iceConfig');
+    const direct = await resolveIceConfig('');
+    expect(direct.hasTurn).toBe(false);
+    expect(direct.rtcConfig.iceServers?.length).toBeGreaterThan(0);
+    expect(challenge).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it('coalesces concurrent requests, sends the challenge, and caches temporary credentials in memory', async () => {
     vi.resetModules();
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'public-key');
