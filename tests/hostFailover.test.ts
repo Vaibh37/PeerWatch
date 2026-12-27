@@ -53,7 +53,7 @@ describe('resolveHostFailover', () => {
     const result = resolveHostFailover(peers, 'host-a', 'local-stream');
     expect(result.nextHostId).toBeNull();
     expect(result.shouldPause).toBe(true);
-    expect(result.reason).toBe('Host disconnected — waiting for reconnection or new source');
+    expect(result.reason).toBe('Host disconnected. Waiting for reconnection or a new video.');
   });
 
   it('promotes a remaining peer in local-stream mode only if they possess the local file', () => {

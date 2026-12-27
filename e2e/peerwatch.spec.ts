@@ -53,8 +53,11 @@ async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName
 
   if (forceRelay) {
     await expect(guest.page).toHaveURL(/\?relay=1#/);
-    await expect(host.page.getByTestId('ice-path')).toContainText('TURN relay', { timeout: 15_000 });
-    await expect(guest.page.getByTestId('ice-path')).toContainText('TURN relay', { timeout: 15_000 });
+    for (const peer of [host, guest]) {
+      await peer.page.getByRole('button', { name: /Connection and audio settings/ }).click();
+      await expect(peer.page.getByTestId('ice-path')).toContainText('TURN relay', { timeout: 15_000 });
+      await peer.page.getByRole('button', { name: 'Close room settings' }).click();
+    }
   }
   return { host, guest, inviteUrl };
 }
@@ -245,7 +248,7 @@ test.describe('PeerWatch two-context WebRTC E2E', () => {
       await host.context.close();
 
       await expect(
-        guest.page.getByText('Host disconnected — waiting for reconnection or new source')
+        guest.page.getByText('Host disconnected. Waiting for reconnection or a new video.')
       ).toBeVisible({ timeout: 20_000 });
       await expect(guest.page.locator('header').getByText('Host', { exact: true })).toHaveCount(0);
     } finally {
@@ -338,6 +341,35 @@ test('mobile landing preserves pasted relay invite and explains unavailable TURN
     await expect(page).toHaveURL(/\?relay=1#K7X2\./);
     await expect(page.getByRole('status').filter({ hasText: /TURN unavailable/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Retry with TURN' })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('keeps the monochrome room controls usable on desktop and narrow mobile', async ({ browser }) => {
+  const { context, page } = await createPeerContext(browser);
+  try {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await page.getByPlaceholder('e.g. Alex').fill('A long display name');
+      await page.getByRole('button', { name: 'Start Private Room' }).click();
+      await expect(page.locator('.pw-header')).toBeVisible();
+      await expect(page.locator('.pw-status-dot')).toHaveCount(0);
+      for (const selector of ['.pw-header', '.pw-presence-row', '.pw-transport-buttons', '.pw-media-details']) {
+        const bounds = await page.locator(selector).boundingBox();
+        expect(bounds).not.toBeNull();
+        expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+      }
+      await page.getByRole('button', { name: /Connection and audio settings/ }).click();
+      await expect(page.getByRole('slider', { name: 'Movie volume' })).toBeVisible();
+      await page.getByRole('button', { name: 'Close room settings' }).click();
+      await page.getByRole('button', { name: /Source/i }).first().click();
+      await expect(page.getByRole('dialog', { name: 'Choose video source' })).toBeVisible();
+      await page.getByRole('button', { name: 'Close modal' }).click();
+      await page.getByRole('button', { name: 'Leave room' }).click();
+    }
   } finally {
     await context.close();
   }

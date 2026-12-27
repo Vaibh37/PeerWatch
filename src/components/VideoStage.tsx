@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Film, HardDrive, Radio, TriangleAlert } from 'lucide-react';
+import { HardDrive, Radio, TriangleAlert } from 'lucide-react';
 import { loadYouTubeIframeApi, type YTPlayerInstance } from '../lib/youtubeApi';
 import { useRoomStore } from '../store/useRoomStore';
 import { createMovieCapture, usesAndroidCanvasCapture, type MovieCapture } from '../lib/movieCapture';
@@ -331,12 +331,9 @@ export function VideoStage({
 
       {source.mode === 'none' && (
         <div className="pw-stage-empty">
-          <div className="pw-empty-icon">
-            <Film className="h-6 w-6" />
-          </div>
-          <h2 className="pw-empty-title">No media loaded</h2>
+          <h2 className="pw-empty-title">Choose what to watch</h2>
           <p className="pw-empty-description">
-            Choose a YouTube video, stream a file, or sync a local copy.
+            YouTube, local streaming or synchronized files.
           </p>
           <button
             type="button"
@@ -409,7 +406,7 @@ export function VideoStage({
                   Open your local copy for 4K Sync
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#8E8E98]">
-                  Host selected <span className="font-mono text-[#F4F4F6]">{source.title}</span>. Choose your matching file to sync timestamps with zero video bandwidth.
+                  Selected video: <span className="font-medium text-[#F4F4F6]">{source.title}</span>. Open your matching file to sync playback.
                 </p>
                 <button
                   type="button"
@@ -425,7 +422,7 @@ export function VideoStage({
           {waitingForRemoteStream && (
             <div className="pw-stage-assistance">
               <div className="pw-stage-assistance-content">
-                <Radio className="mx-auto mb-3 h-7 w-7 animate-pulse text-[#F59E0B]" />
+                <Radio className="mx-auto mb-3 h-7 w-7 text-[#b5b5b5]" />
                 <h3 className="text-base font-semibold text-[#F4F4F6]">
                   Connecting to host stream...
                 </h3>

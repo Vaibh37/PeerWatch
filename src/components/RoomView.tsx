@@ -190,7 +190,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
           s.setPlaybackState({ isPlaying: false });
           s.pushToast(
             'warning',
-            'Paused — partner disconnected',
+            'Paused: partner disconnected',
             'Playback will resync when they reconnect.'
           );
         }

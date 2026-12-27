@@ -29,7 +29,7 @@ export function ToastContainer() {
       {toasts.map((toast) => {
         const icon =
           toast.level === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#e5e5e5]" />
           ) : toast.level === 'warning' ? (
             <TriangleAlert className="h-4 w-4 shrink-0 text-[#F59E0B]" />
           ) : toast.level === 'error' ? (
@@ -41,13 +41,13 @@ export function ToastContainer() {
         return (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-start gap-3 rounded-xl border border-white/10 bg-[#0C0C0E]/90 px-3.5 py-3 text-sm text-[#F4F4F6] shadow-2xl shadow-black/70 backdrop-blur-xl"
+            className="pointer-events-auto flex items-start gap-3 rounded-lg border border-white/15 bg-[#151515] px-3.5 py-3 text-sm text-[#F4F4F6] shadow-lg shadow-black/40"
           >
             <div className="mt-0.5">{icon}</div>
             <div className="min-w-0 flex-1">
               <p className="font-medium leading-snug">{toast.title}</p>
               {toast.detail && (
-                <p className="mt-1 text-xs leading-relaxed text-[#8E8E98]">
+                <p className="mt-1 text-xs leading-relaxed text-[#b1b1b1]">
                   {toast.detail}
                 </p>
               )}
@@ -55,7 +55,7 @@ export function ToastContainer() {
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#8E8E98] transition hover:bg-white/10 hover:text-[#F4F4F6]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#8E8E98] transition hover:bg-white/10 hover:text-[#F4F4F6]"
               aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />
