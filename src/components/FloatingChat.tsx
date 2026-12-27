@@ -63,7 +63,7 @@ export function FloatingChat({ onSendMessage, onSendReaction, onHoverChange, onT
         {messages.length === 0 ? <div className="pw-chat-empty"><p>No messages yet.</p></div> : messages.map((msg) => msg.system ? (
           <p key={msg.id} className="pw-system-message">{msg.text}</p>
         ) : (
-          <div key={msg.id} className="pw-message">
+          <div key={msg.id} className={`pw-message ${msg.senderId === localPeerId ? 'is-own' : ''}`}>
             <div className="pw-avatar" aria-hidden="true">{initials(msg.senderName)}</div>
             <div className="pw-message-body">
               <div className="pw-message-byline"><strong>{msg.senderId === localPeerId ? 'You' : msg.senderName}</strong><time>{formatClock(msg.sentAt)}</time></div>

@@ -415,6 +415,9 @@ test('mobile fullscreen requests landscape orientation and releases it on exit',
     await page.getByRole('button', { name: 'Start Private Room' }).click();
     await page.getByRole('button', { name: 'Enter fullscreen' }).click();
     await expect(page.locator('.pw-room')).toHaveClass(/pw-cinema/);
+    await expect(page.locator('.pw-media-details')).toHaveCount(0);
+    await expect(page.locator('.pw-cinema-actions').getByRole('button', { name: 'Select or switch media source' })).toBeVisible();
+    await expect(page.locator('.pw-cinema-actions').getByRole('button', { name: 'Toggle chat' })).toBeVisible();
     await expect.poll(() => page.evaluate(() =>
       (window as unknown as { __cinemaRotation: { locks: string[] } }).__cinemaRotation.locks
     )).toEqual(['landscape']);
@@ -465,6 +468,15 @@ test('mobile fullscreen rotates the cinema even when the browser rejects rotatio
         rect.x >= -1 && rect.y >= -1 &&
         rect.right <= window.innerWidth + 1 && rect.bottom <= window.innerHeight + 1;
     })).toBe(true);
+    const separateControls = await page.locator('.pw-transport-rail').evaluate(el => {
+      const a = el.querySelector('.pw-transport-buttons')!.getBoundingClientRect();
+      const b = el.querySelector('.pw-cinema-actions')!.getBoundingClientRect();
+      return a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
+    });
+    expect(separateControls).toBe(true);
+    await page.getByRole('button', { name: 'Select or switch media source' }).click();
+    await expect(page.getByRole('dialog', { name: 'Choose video source' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close modal' }).click();
     // Real device rotation must not cause double rotation.
     await page.setViewportSize({ width: 844, height: 390 });
     await expect.poll(() => room.evaluate(el => getComputedStyle(el).transform)).toBe('none');
