@@ -409,3 +409,19 @@ input[type="range"].cinema-slider::-moz-range-thumb { height: 13px; width: 13px;
   .pw-autoplay-card > p { font-size:12px; line-height:1.35; }
   .pw-autoplay-card > button { margin-top:8px; }
 }
+
+/* Relay verification participates in the connection header, never overlays playback. */
+#pw-relay-verification:empty { display: none; }
+.pw-relay-verification {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 10px 20px; padding: 12px 0; border-top: 1px solid var(--pw-line);
+}
+.pw-relay-verification-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pw-relay-verification-copy strong { font-size: 14px; font-weight: 600; }
+.pw-relay-verification-copy span { font-size: 12px; color: #b1b1b1; }
+.pw-relay-verification-widget { width: 340px; max-width: 100%; min-width: 0; overflow-x: auto; }
+.pw-cinema .pw-header:has(#pw-relay-verification:not(:empty)) { visibility: visible; opacity: 1; pointer-events: auto; }
+@media (max-width: 480px) {
+  .pw-relay-verification { align-items: stretch; gap: 8px; padding-block: 10px; }
+  .pw-relay-verification-widget { width: 100%; max-width: 340px; }
+}
