@@ -198,7 +198,7 @@ export class PeerWatchClient {
     const needsRelay = forceRelay || this.preferRelay;
     this.callbacks.onConnectionStatus(
       this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting',
-      needsRelay ? 'Checking relay availability…' : 'Connecting directly…'
+      needsRelay ? 'Checking relay availability' : 'Connecting directly'
     );
 
     // An explicit empty endpoint resolves STUN only: no challenge or TURN request.
@@ -214,8 +214,8 @@ export class PeerWatchClient {
     }
     this.relayOnly = needsRelay && ice.hasTurn;
     this.callbacks.onConnectionStatus('connecting',
-      this.relayOnly ? 'TURN relay enabled — waiting for partner.'
-        : 'Direct connection — waiting for partner.');
+      this.relayOnly ? 'TURN relay enabled. Waiting for partner.'
+        : 'Direct connection. Waiting for partner.');
     const rawRelays = (import.meta.env.VITE_NOSTR_RELAYS as string | undefined) ?? '';
     const relayUrls = rawRelays
       .split(',')
@@ -412,7 +412,7 @@ export class PeerWatchClient {
         } else if (iceState === 'disconnected' || connState === 'disconnected') {
           if (!this.disconnectGraceTimers.has(peerId)) {
             this.interruptedPeers.add(peerId);
-            this.callbacks.onConnectionStatus('reconnecting', 'Network interrupted — waiting for recovery…');
+            this.callbacks.onConnectionStatus('reconnecting', 'Network interrupted. Waiting for recovery.');
             const timerId = window.setTimeout(() => {
               this.disconnectGraceTimers.delete(peerId);
               if (this.destroyed || this.room !== room || room.getPeers()[peerId]?.connection !== pc) return;
@@ -474,8 +474,8 @@ export class PeerWatchClient {
     this.reconnectAttempt += 1;
 
     const detail = isHardFailure
-      ? `Connection failed — retrying in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length})...`
-      : `Connection interrupted — reconnecting in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length})...`;
+      ? `Connection failed. Retrying in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length}).`
+      : `Connection interrupted. Reconnecting in ${Math.round(delay / 1000)}s (${this.reconnectAttempt}/${RECONNECT_BACKOFF_MS.length}).`;
     this.callbacks.onConnectionStatus('reconnecting', detail);
 
     this.reconnectTimer = window.setTimeout(async () => {

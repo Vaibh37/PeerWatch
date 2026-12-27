@@ -67,7 +67,7 @@ export function resolveHostFailover(
       return {
         nextHostId: null,
         shouldPause: true,
-        reason: 'Host disconnected — waiting for reconnection or new source',
+        reason: 'Host disconnected. Waiting for reconnection or a new video.',
       };
     }
 

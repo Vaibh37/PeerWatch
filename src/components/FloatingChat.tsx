@@ -56,11 +56,11 @@ export function FloatingChat({ onSendMessage, onSendReaction, onHoverChange, onT
   return (
     <aside className="pw-chat" aria-label="Room chat" onMouseEnter={() => onHoverChange(true)} onMouseLeave={() => onHoverChange(false)}>
       <div className="pw-chat-heading">
-        <div><h2>Chat</h2><p>Cleared when you leave</p></div>
+        <div><h2>Chat</h2><p>Messages are not saved</p></div>
         <button type="button" onClick={() => setChatOpen(false)} className="pw-icon-button" aria-label="Close chat"><X size={20} /></button>
       </div>
       <div ref={listRef} className="pw-chat-messages" role="log" aria-live="polite" aria-relevant="additions" onScroll={() => { const el = listRef.current; if (el) nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
-        {messages.length === 0 ? <div className="pw-chat-empty"><p>No messages yet.</p><span>Say hi or drop a reaction.</span></div> : messages.map((msg) => msg.system ? (
+        {messages.length === 0 ? <div className="pw-chat-empty"><p>No messages yet.</p></div> : messages.map((msg) => msg.system ? (
           <p key={msg.id} className="pw-system-message">{msg.text}</p>
         ) : (
           <div key={msg.id} className="pw-message">

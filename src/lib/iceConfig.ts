@@ -131,7 +131,7 @@ async function fetchIceConfig(
       return {
         rtcConfig: { iceServers: baseServers, iceCandidatePoolSize: 4 },
         hasTurn: false,
-        turnError: 'TURN credential endpoint rate limit exceeded — falling back to direct STUN',
+        turnError: 'TURN credential endpoint rate limit exceeded. Falling back to direct STUN.',
       };
     }
 

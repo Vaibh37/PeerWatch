@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Film, HardDrive, Radio, TriangleAlert, X, Youtube } from 'lucide-react';
+import { HardDrive, Radio, TriangleAlert, X, Youtube } from 'lucide-react';
 import { usesAndroidCanvasCapture } from '../lib/movieCapture';
 import { supportsLocalCaptureStream } from '../lib/fileFingerprint';
 import { parseYouTubeVideoId } from '../lib/youtubeApi';
@@ -89,15 +89,14 @@ export function SourceModal({
       <div ref={dialogRef} className="pw-source-dialog">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Film className="h-5 w-5 text-[#F4F4F6]" />
             <h2 className="text-base font-semibold text-[#F4F4F6]">
-              {isHost ? 'Select Media Source' : 'Load Local File / Switch Source'}
+              {isHost ? 'Choose a video' : 'Choose or switch video'}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#8E8E98] transition hover:bg-white/10 hover:text-[#F4F4F6]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#b1b1b1] transition hover:bg-white/10 hover:text-[#F4F4F6]"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -150,7 +149,7 @@ export function SourceModal({
           {activeTab === 'youtube' && (
             <form onSubmit={handleYouTubeSubmit} className="space-y-3">
               <p className="text-xs leading-relaxed text-[#8E8E98]">
-                Sync any YouTube video across both browsers. Only playback state and timestamps travel over P2P.
+                Watch the same YouTube video with synchronized playback.
               </p>
               <input
                 type="text"
@@ -175,7 +174,7 @@ export function SourceModal({
           {activeTab === 'local-stream' && (
             <div className="space-y-3">
               <p className="text-xs leading-relaxed text-[#8E8E98]">
-                Stream a local movie directly from your device to your partner over WebRTC with automatic bitrate adaptation for stability.
+                Share a video file from your device. Quality adjusts to the connection.
                 {usesAndroidCanvasCapture() && <span className="mt-1.5 block text-[#F4F4F6]">Android compatible mode: up to 720p at 24 fps to avoid black streams. Keep Chrome in the foreground.</span>}
               </p>
               {!canCaptureStream ? (
@@ -228,7 +227,7 @@ export function SourceModal({
           {activeTab === 'local-sync' && (
             <div className="space-y-3">
               <p className="text-xs leading-relaxed text-[#8E8E98]">
-                Both participants open the same local file for full 4K/HDR quality with zero video bandwidth. PeerWatch compares a fast partial SHA-256 fingerprint (first 1MB + last 1MB) to verify matching copies.
+                Open the same video on both devices for original quality without streaming the video. PeerWatch checks that the files match.
               </p>
               <input
                 ref={syncInputRef}

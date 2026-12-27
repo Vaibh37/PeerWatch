@@ -1,4 +1,4 @@
-import { Check, Play, ShieldCheck } from 'lucide-react';
+import { Check, Play } from 'lucide-react';
 import { useRoomStore } from '../store/useRoomStore';
 
 interface ReadyBannerProps {
@@ -34,16 +34,16 @@ export function ReadyBanner({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-[#F4F4F6]">
             {peerList.length === 0
-              ? 'Waiting for your partner to join...'
+              ? 'Waiting for your partner to join'
               : everyoneReady
                 ? 'Both participants are ready'
                 : isHost
                   ? allPeersReady
-                    ? 'Partner is ready — mark ready or start'
-                    : 'Waiting for partner to be ready...'
+                    ? 'Partner is ready. Mark ready or start.'
+                    : 'Waiting for your partner'
                   : localReady
-                    ? 'You are ready — waiting for host to start'
-                    : 'Mark Ready when your stream is loaded'}
+                    ? 'You are ready. Waiting for the host.'
+                    : 'Mark ready when your video is loaded'}
           </p>
           <label className="mt-1.5 inline-flex cursor-pointer items-center gap-2 text-xs text-[#8E8E98]">
             <input
@@ -52,7 +52,6 @@ export function ReadyBanner({
               onChange={(e) => setAutoPause(e.target.checked)}
               className="h-3.5 w-3.5 rounded border-white/20 bg-[#111114] accent-white"
             />
-            <ShieldCheck className="h-3.5 w-3.5 text-[#8E8E98]" />
             <span>Auto-pause if partner buffers or disconnects</span>
           </label>
         </div>
@@ -61,9 +60,10 @@ export function ReadyBanner({
           <button
             type="button"
             onClick={onToggleReady}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            aria-pressed={localReady}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition ${
               localReady
-                ? 'border border-[#22C55E]/40 bg-[#22C55E]/15 text-[#22C55E]'
+                ? 'border border-white/40 bg-white/10 text-white'
                 : 'border border-white/10 bg-white/5 text-[#F4F4F6] hover:bg-white/10'
             }`}
           >
