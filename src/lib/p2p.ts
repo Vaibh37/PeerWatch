@@ -194,26 +194,28 @@ export class PeerWatchClient {
   private async openRoom(): Promise<void> {
     if (this.destroyed || !this.credentials) return;
 
+    const forceRelay = new URLSearchParams(window.location.search).get('relay') === '1';
+    const needsRelay = forceRelay || this.preferRelay;
     this.callbacks.onConnectionStatus(
       this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting',
-      'Checking relay availability…'
+      needsRelay ? 'Checking relay availability…' : 'Connecting directly…'
     );
 
-    const ice = await resolveIceConfig();
+    // An explicit empty endpoint resolves STUN only: no challenge or TURN request.
+    // Escalate only on a failed peer negotiation, sustained interruption or explicit choice.
+    const ice = needsRelay ? await resolveIceConfig() : await resolveIceConfig('');
     this.hasTurn = ice.hasTurn;
-    const forceRelay = new URLSearchParams(window.location.search).get('relay') === '1';
 
     if (this.destroyed || !this.credentials) return;
 
-    if ((forceRelay || this.preferRelay) && !ice.hasTurn) {
+    if (needsRelay && !ice.hasTurn) {
       this.callbacks.onConnectionStatus('failed', `TURN unavailable: ${ice.turnError ?? 'no relay credentials'}. Try relay again.`);
       return;
     }
-    this.relayOnly = (forceRelay || this.preferRelay) && ice.hasTurn;
+    this.relayOnly = needsRelay && ice.hasTurn;
     this.callbacks.onConnectionStatus('connecting',
       this.relayOnly ? 'TURN relay enabled — waiting for partner.'
-        : ice.hasTurn ? 'Direct connection preferred; TURN available.'
-        : `Direct connection only — ${ice.turnError ?? 'TURN unavailable'}.`);
+        : 'Direct connection — waiting for partner.');
     const rawRelays = (import.meta.env.VITE_NOSTR_RELAYS as string | undefined) ?? '';
     const relayUrls = rawRelays
       .split(',')
