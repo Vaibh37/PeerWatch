@@ -1,5 +1,6 @@
 import { joinRoom, type Room, type JsonValue, type MessageAction } from 'trystero';
 import { resolveIceConfig } from './iceConfig';
+import { setRelayPreference } from './roomSecret';
 import { getSelectedIcePath } from './icePath';
 import {
   validateChatPayload,
@@ -25,6 +26,7 @@ const APP_ID = 'peerwatch-v2.1-p2p';
 const RECONNECT_BACKOFF_MS = [1000, 2000, 4000, 8000, 8000];
 const STATS_INTERVAL_MS = 3000;
 const DISCONNECT_GRACE_MS = 8000;
+const JOIN_WAIT_MS = 15000;
 const PING_INTERVAL_MS = 5000;
 const MAX_VIDEO_BITRATE_BPS = 2_500_000;
 const DEGRADED_VIDEO_BITRATE_BPS = 900_000;
@@ -126,6 +128,12 @@ export class PeerWatchClient {
   private hasTurn = false;
   private preferRelay = false;
   private relayOnly = false;
+  private relayExplicit = false;
+  private relayUnavailable = false;
+  private directNegotiationRetried = false;
+  private expectsPartner = false;
+  private waitingRetried = false;
+  private joinWaitTimer: number | null = null;
   private opening = false;
   private interruptedPeers = new Set<string>();
   private reconnectAttempt = 0;
@@ -161,11 +169,16 @@ export class PeerWatchClient {
     return this.hasTurn;
   }
 
-  public async connect(credentials: RoomCredentials): Promise<void> {
+  public async connect(credentials: RoomCredentials, expectsPartner = false): Promise<void> {
     this.destroyed = false;
     this.credentials = credentials;
     this.reconnectAttempt = 0;
     this.preferRelay = false;
+    this.relayExplicit = new URLSearchParams(window.location.search).get('relay') === '1';
+    this.relayUnavailable = false;
+    this.directNegotiationRetried = false;
+    this.expectsPartner = expectsPartner;
+    this.waitingRetried = false;
     await this.tryOpenRoom();
   }
 
@@ -187,6 +200,23 @@ export class PeerWatchClient {
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
     this.preferRelay = true;
+    this.relayExplicit = true;
+    this.relayUnavailable = false;
+    this.reconnectAttempt = 0;
+    this.clearJoinWait();
+    this.scheduleReconnect(false);
+  }
+
+  public retryDirect(): void {
+    if (this.destroyed || this.opening || !this.credentials) return;
+    this.cancelReconnect();
+    this.clearJoinWait();
+    setRelayPreference(false);
+    this.preferRelay = false;
+    this.relayExplicit = false;
+    this.relayUnavailable = false;
+    this.directNegotiationRetried = false;
+    this.waitingRetried = false;
     this.reconnectAttempt = 0;
     this.scheduleReconnect(false);
   }
@@ -194,8 +224,7 @@ export class PeerWatchClient {
   private async openRoom(): Promise<void> {
     if (this.destroyed || !this.credentials) return;
 
-    const forceRelay = new URLSearchParams(window.location.search).get('relay') === '1';
-    const needsRelay = forceRelay || this.preferRelay;
+    const needsRelay = this.relayExplicit || this.preferRelay;
     this.callbacks.onConnectionStatus(
       this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting',
       needsRelay ? 'Checking relay availability' : 'Connecting directly'
@@ -203,19 +232,29 @@ export class PeerWatchClient {
 
     // An explicit empty endpoint resolves STUN only: no challenge or TURN request.
     // Escalate only on a failed peer negotiation, sustained interruption or explicit choice.
-    const ice = needsRelay ? await resolveIceConfig() : await resolveIceConfig('');
-    this.hasTurn = ice.hasTurn;
-
+    let ice = needsRelay ? await resolveIceConfig() : await resolveIceConfig('');
     if (this.destroyed || !this.credentials) return;
 
+    let fallbackDetail: string | undefined;
     if (needsRelay && !ice.hasTurn) {
-      this.callbacks.onConnectionStatus('failed', `TURN unavailable: ${ice.turnError ?? 'no relay credentials'}. Try relay again.`);
-      return;
+      const reason = ice.turnError ?? 'no relay credentials';
+      this.hasTurn = false;
+      if (this.relayExplicit) {
+        this.callbacks.onConnectionStatus('failed', `TURN unavailable: ${reason}. Retry with TURN or connect directly.`);
+        return;
+      }
+      // An automatic relay attempt must never abandon the room when verification fails.
+      this.preferRelay = false;
+      this.relayUnavailable = true;
+      fallbackDetail = `TURN unavailable: ${reason}. Retrying directly.`;
+      ice = await resolveIceConfig('');
+      if (this.destroyed || !this.credentials) return;
     }
+    this.hasTurn = ice.hasTurn;
     this.relayOnly = needsRelay && ice.hasTurn;
-    this.callbacks.onConnectionStatus('connecting',
+    this.callbacks.onConnectionStatus('connecting', fallbackDetail ?? (
       this.relayOnly ? 'TURN relay enabled. Waiting for partner.'
-        : 'Direct connection. Waiting for partner.');
+        : 'Direct connection. Waiting for partner.'));
     const rawRelays = (import.meta.env.VITE_NOSTR_RELAYS as string | undefined) ?? '';
     const relayUrls = rawRelays
       .split(',')
@@ -311,6 +350,10 @@ export class PeerWatchClient {
       this.notifiedLeftPeers.delete(peerId);
       this.interruptedPeers.delete(peerId);
       this.cancelReconnect();
+      this.clearJoinWait();
+      this.expectsPartner = false;
+      this.directNegotiationRetried = false;
+      this.relayUnavailable = false;
       const pendingTimer = this.disconnectGraceTimers.get(peerId);
       if (pendingTimer !== undefined) {
         clearTimeout(pendingTimer);
@@ -365,10 +408,11 @@ export class PeerWatchClient {
       if (error.code === 'identity-failed' || error.code === 'relay-failed') {
         this.scheduleReconnect(true);
       } else if (error.code === 'peer-connect-failed') {
-        this.recoverViaRelay();
+        this.recoverViaRelay(true);
       }
     });
     this.startMonitoringLoops();
+    this.startJoinWait(room);
   }
 
   private emitPeerLeaveOnce(peerId: string): void {
@@ -447,15 +491,44 @@ export class PeerWatchClient {
     }
   }
 
+  private clearJoinWait(): void {
+    if (this.joinWaitTimer !== null) clearTimeout(this.joinWaitTimer);
+    this.joinWaitTimer = null;
+  }
+
+  private startJoinWait(room: Room): void {
+    this.clearJoinWait();
+    if (!this.expectsPartner || Object.keys(room.getPeers()).length > 0) return;
+    this.joinWaitTimer = window.setTimeout(() => {
+      this.joinWaitTimer = null;
+      if (this.destroyed || this.room !== room || Object.keys(room.getPeers()).length > 0 || this.reconnectTimer !== null) return;
+      // Only a joining guest expects an already-open partner. An empty room created
+      // by its host should wait indefinitely without triggering verification.
+      if (!this.waitingRetried && !this.relayOnly && !this.relayExplicit) {
+        this.waitingRetried = true;
+        this.directNegotiationRetried = true;
+        this.scheduleReconnect(false);
+      } else {
+        this.callbacks.onConnectionStatus('connecting', 'Partner not reached. Check both devices use the same invite, or retry the connection.');
+      }
+    }, JOIN_WAIT_MS);
+  }
+
   private cancelReconnect(): void {
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
   }
 
-  private recoverViaRelay(): void {
-    // Move to relay-only after an actual connection failure, not on healthy rooms.
-    // If verification failed, the retry will request fresh credentials and explain any failure.
-    this.preferRelay = true;
+  private recoverViaRelay(retryDirectFirst = false): void {
+    if (this.destroyed || this.reconnectTimer !== null) return;
+    this.clearJoinWait();
+    // Public signaling can produce transient negotiation failures. Give direct ICE
+    // another chance before requiring a challenge for an initial connection.
+    if (retryDirectFirst && !this.relayExplicit && !this.preferRelay && !this.directNegotiationRetried) {
+      this.directNegotiationRetried = true;
+    } else if (!this.relayUnavailable) {
+      this.preferRelay = true;
+    }
     this.scheduleReconnect(true);
   }
 
@@ -682,6 +755,7 @@ export class PeerWatchClient {
 
   private async teardownRoomOnly(): Promise<void> {
     this.clearMonitoringLoops();
+    this.clearJoinWait();
     for (const timerId of this.disconnectGraceTimers.values()) {
       clearTimeout(timerId);
     }

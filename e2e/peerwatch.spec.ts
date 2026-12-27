@@ -353,6 +353,9 @@ test('mobile landing preserves pasted relay invite and explains unavailable TURN
     await expect(page).toHaveURL(/\?relay=1#K7X2\./);
     await expect(page.getByRole('status').filter({ hasText: /TURN unavailable/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Retry with TURN' })).toBeVisible();
+    await page.getByRole('button', { name: 'Retry direct' }).click();
+    await expect(page).toHaveURL(/\/#K7X2\./);
+    await expect(page.getByRole('status').filter({ hasText: /TURN unavailable/ })).toHaveCount(0);
   } finally {
     await context.close();
   }

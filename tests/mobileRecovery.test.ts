@@ -42,13 +42,14 @@ describe('mobile network recovery', () => {
   let callbacks: P2PCallbacks;
   let client: PeerWatchClient;
   let first: ReturnType<typeof mockRoom>;
+  let second: ReturnType<typeof mockRoom>;
   const turn = { rtcConfig: { iceServers: [{ urls: 'turns:example.test:443', username: 'test', credential: 'test' }] }, hasTurn: true };
 
   beforeEach(async () => {
     vi.useFakeTimers();
     window.history.replaceState(null, '', '/');
     first = mockRoom();
-    const second = mockRoom();
+    second = mockRoom();
     vi.mocked(joinRoom).mockReset().mockReturnValueOnce(first.room as never).mockReturnValue(second.room as never);
     vi.mocked(resolveIceConfig).mockReset().mockImplementation(async (endpoint) =>
       endpoint === '' ? { rtcConfig: { iceServers: [{ urls: 'stun:example.test:3478' }] }, hasTurn: false } : turn);
@@ -142,20 +143,68 @@ describe('mobile network recovery', () => {
     expect(callbacks.onPeerLeave).toHaveBeenCalledTimes(1);
   });
 
-  it('escalates a failed peer negotiation to relay-only', async () => {
+  it('retries a failed initial negotiation directly before escalating to relay', async () => {
     first.error('peer-connect-failed');
     await vi.advanceTimersByTimeAsync(1000);
     expect(resolveIceConfig).toHaveBeenCalledTimes(2);
-    expect(resolveIceConfig).toHaveBeenNthCalledWith(1, '');
-    expect(resolveIceConfig).toHaveBeenNthCalledWith(2);
+    expect(resolveIceConfig).toHaveBeenNthCalledWith(2, '');
+    second.error('peer-connect-failed');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(resolveIceConfig).toHaveBeenCalledTimes(3);
+    expect(resolveIceConfig).toHaveBeenNthCalledWith(3);
     expect(joinRoom).toHaveBeenLastCalledWith(expect.objectContaining({
       rtcConfig: expect.objectContaining({ iceTransportPolicy: 'relay' }),
     }), credentials.roomId);
   });
 
+  it('recovers direct signaling if automatic relay verification fails', async () => {
+    first.error('peer-connect-failed');
+    await vi.advanceTimersByTimeAsync(1000);
+    vi.mocked(resolveIceConfig).mockResolvedValueOnce({ rtcConfig: {}, hasTurn: false, turnError: 'verification unavailable' });
+    second.error('peer-connect-failed');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(joinRoom).toHaveBeenCalledTimes(3);
+    expect(resolveIceConfig).toHaveBeenLastCalledWith('');
+    expect(callbacks.onConnectionStatus).toHaveBeenLastCalledWith('connecting', expect.stringContaining('Retrying directly'));
+    second.error('peer-connect-failed');
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(vi.mocked(resolveIceConfig).mock.calls.filter(args => args.length === 0)).toHaveLength(1);
+  });
+
+  it('retries a stalled guest once, then displays recovery guidance without verification', async () => {
+    await client.destroy();
+    vi.mocked(joinRoom).mockClear().mockReturnValue(second.room as never);
+    vi.mocked(resolveIceConfig).mockClear();
+    client = new PeerWatchClient(callbacks);
+    await client.connect(credentials, true);
+    await vi.advanceTimersByTimeAsync(16000);
+    expect(joinRoom).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(callbacks.onConnectionStatus).toHaveBeenLastCalledWith('connecting', expect.stringContaining('Partner not reached'));
+    expect(vi.mocked(resolveIceConfig).mock.calls).toEqual([[''], ['']]);
+    second.join();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(callbacks.onConnectionStatus).toHaveBeenLastCalledWith('connected');
+    expect(joinRoom).toHaveBeenCalledTimes(2);
+  });
+
+  it('can exit explicit relay mode and retry direct after relay verification fails', async () => {
+    await client.destroy();
+    window.history.replaceState(null, '', '/?relay=1');
+    vi.mocked(resolveIceConfig).mockResolvedValueOnce({ rtcConfig: {}, hasTurn: false, turnError: 'verification unavailable' });
+    client = new PeerWatchClient(callbacks);
+    await client.connect(credentials, true);
+    expect(callbacks.onConnectionStatus).toHaveBeenLastCalledWith('failed', expect.stringContaining('verification unavailable'));
+    client.retryDirect();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(window.location.search).toBe('');
+    expect(resolveIceConfig).toHaveBeenLastCalledWith('');
+    expect(joinRoom).toHaveBeenLastCalledWith(expect.objectContaining({ rtcConfig: { iceServers: [{ urls: 'stun:example.test:3478' }] } }), credentials.roomId);
+  });
+
   it('reports relay verification failure and permits an explicit retry', async () => {
     vi.mocked(resolveIceConfig).mockResolvedValueOnce({ rtcConfig: {}, hasTurn: false, turnError: 'verification unavailable' });
-    first.error('peer-connect-failed');
+    client.retryWithRelay();
     await vi.advanceTimersByTimeAsync(1000);
     expect(callbacks.onConnectionStatus).toHaveBeenLastCalledWith('failed', expect.stringContaining('verification unavailable'));
     expect(joinRoom).toHaveBeenCalledTimes(1);
