@@ -13,6 +13,15 @@ for (const viewport of [
     const page = await context.newPage();
     try {
       await page.goto('/');
+      const createButton = page.getByRole('button', { name: 'Start Private Room' });
+      const joinButton = page.getByRole('button', { name: 'Join Room' });
+      const [primary, secondary] = await Promise.all([createButton, joinButton].map(button => button.evaluate(el => {
+        const css = getComputedStyle(el);
+        return { background: css.backgroundColor, height: el.getBoundingClientRect().height };
+      })));
+      expect(primary.background).not.toBe(secondary.background);
+      expect(primary.height).toBeGreaterThanOrEqual(44);
+      expect(secondary.height).toBeGreaterThanOrEqual(44);
       await page.getByPlaceholder('e.g. Alex').fill('A very long display name');
       await page.getByRole('button', { name: 'Start Private Room' }).click();
       await expect(page.getByRole('button', { name: 'Choose Media Source' })).toBeVisible();
@@ -54,6 +63,8 @@ for (const viewport of [
       const modal = page.getByRole('dialog', { name: 'Choose video source' });
       await expect(modal).toBeVisible();
       await modal.getByRole('button', { name: '4K Sync', exact: true }).click();
+      await expect(modal.getByRole('button', { name: '4K Sync', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect(modal.getByRole('button', { name: 'YouTube', exact: true })).toHaveAttribute('aria-pressed', 'false');
       await expect(modal.getByRole('button', { name: 'Open Local Video File (4K Sync)' })).toBeVisible();
       await modal.getByRole('button', { name: 'YouTube', exact: true }).click();
       await modal.getByPlaceholder(/youtube/i).fill('invalid');

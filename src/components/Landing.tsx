@@ -84,7 +84,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
         <div className="pw-landing-intro">
           <h1 className="pw-landing-brand">PeerWatch</h1>
           <p className="pw-landing-headline">Different places.<br />Same movie.</p>
-          <p className="pw-landing-description">A private watch room for two. Watch in sync, talk and share reactions. No account needed.</p>
+          <p className="pw-landing-description">Watch in sync, talk, and react in a private room for two. No account needed.</p>
           <div className="pw-landing-privacy"><Lock size={15} /> <span>Private rooms with encrypted signaling</span></div>
         </div>
         <div className="pw-landing-form">
@@ -92,7 +92,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
             Display name
             <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Alex" maxLength={24} autoComplete="nickname" />
           </label>
-          <button type="button" disabled={busy} onClick={() => void handleCreateRoom()} className="pw-primary-button">{busyAction === 'create' ? 'Creating room…' : 'Start Private Room'} <ArrowRight size={17} /></button>
+          <button type="button" disabled={busy} onClick={() => void handleCreateRoom()} className="pw-primary-button">{busyAction === 'create' ? 'Creating room…' : 'Start Private Room'} <ArrowRight size={18} aria-hidden="true" /></button>
 
           <div className="pw-form-divider"><span>or</span></div>
           <form onSubmit={(e) => void handleJoinRoom(e)} className="pw-join-form">
@@ -101,7 +101,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
               <input type="text" value={inviteInput} onChange={(e) => { setInviteInput(e.target.value); if (inviteRequestsRelay(e.target.value)) setRelayPreferred(true); if (error) setError(null); }} placeholder="Paste full invite link or #CODE.secret..." autoCapitalize="off" autoCorrect="off" spellCheck={false} />
             </label>
             {error && <p role="alert" className="pw-form-error">{error}</p>}
-            <button type="submit" disabled={busy || !inviteInput.trim()} className="pw-secondary-button"><span>{busyAction === 'join' ? 'Joining room…' : 'Join Room'}</span><ArrowRight size={19} /></button>
+            <button type="submit" disabled={busy || !inviteInput.trim()} className="pw-secondary-button"><span>{busyAction === 'join' ? 'Joining room…' : 'Join Room'}</span><ArrowRight size={18} aria-hidden="true" /></button>
           </form>
 
           <label className="pw-relay-option">

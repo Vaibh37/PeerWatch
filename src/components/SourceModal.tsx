@@ -89,30 +89,26 @@ export function SourceModal({
       <div ref={dialogRef} className="pw-source-dialog">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-semibold text-[#F4F4F6]">
+            <h2 className="pw-dialog-title">
               {isHost ? 'Choose a video' : 'Choose or switch video'}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#b1b1b1] transition hover:bg-white/10 hover:text-[#F4F4F6]"
+            className="pw-icon-button pw-dialog-close"
             aria-label="Close modal"
           >
-            <X className="h-4 w-4" />
+            <X size={20} />
           </button>
         </div>
 
-        <div className="pw-source-tabs mt-4 grid grid-cols-3 gap-1.5 rounded-lg border border-white/10 bg-[#080808] p-1">
+        <div className="pw-source-tabs mt-4 grid grid-cols-3">
           <button
             type="button"
             onClick={() => setActiveTab('youtube')}
             aria-pressed={activeTab === 'youtube'}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition ${
-              activeTab === 'youtube'
-                ? 'bg-white text-[#08080A]'
-                : 'text-[#8E8E98] hover:text-[#F4F4F6]'
-            }`}
+            className="pw-source-tab"
           >
             <Youtube className="h-4 w-4" />
             <span>YouTube</span>
@@ -121,11 +117,7 @@ export function SourceModal({
             type="button"
             onClick={() => setActiveTab('local-stream')}
             aria-pressed={activeTab === 'local-stream'}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition ${
-              activeTab === 'local-stream'
-                ? 'bg-white text-[#08080A]'
-                : 'text-[#8E8E98] hover:text-[#F4F4F6]'
-            }`}
+            className="pw-source-tab"
           >
             <Radio className="h-4 w-4" />
             <span>P2P Stream</span>
@@ -134,11 +126,7 @@ export function SourceModal({
             type="button"
             onClick={() => setActiveTab('local-sync')}
             aria-pressed={activeTab === 'local-sync'}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition ${
-              activeTab === 'local-sync'
-                ? 'bg-white text-[#08080A]'
-                : 'text-[#8E8E98] hover:text-[#F4F4F6]'
-            }`}
+            className="pw-source-tab"
           >
             <HardDrive className="h-4 w-4" />
             <span>4K Sync</span>
@@ -149,7 +137,7 @@ export function SourceModal({
           {activeTab === 'youtube' && (
             <form onSubmit={handleYouTubeSubmit} className="space-y-3">
               <p className="text-xs leading-relaxed text-[#8E8E98]">
-                Watch the same YouTube video with synchronized playback.
+                Paste a YouTube link to watch together in sync.
               </p>
               <input
                 type="text"
@@ -164,13 +152,13 @@ export function SourceModal({
                 spellCheck={false}
                 inputMode="url"
                 placeholder="Paste a YouTube link or video ID"
-                className="min-h-[48px] w-full rounded-lg border border-white/20 bg-[#080808] px-3.5 text-base text-[#F4F4F6] placeholder-[#8E8E98] outline-none focus:border-white/50"
+                className="pw-dialog-input"
               />
-              {ytError && <p className="text-xs text-[#EF4444]">{ytError}</p>}
+              {ytError && <p role="alert" className="text-xs text-[#EF4444]">{ytError}</p>}
               <button
                 type="submit"
                 disabled={!ytInput.trim()}
-                className="min-h-[48px] w-full rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
+                className="pw-primary-button w-full"
               >
                 Load YouTube Video
               </button>
@@ -180,7 +168,7 @@ export function SourceModal({
           {activeTab === 'local-stream' && (
             <div className="space-y-3">
               <p className="text-xs leading-relaxed text-[#8E8E98]">
-                Share a video file from your device. Quality adjusts to the connection.
+                Share a video from your device. Quality adapts to your connection.
                 {usesAndroidCanvasCapture() && <span className="mt-1.5 block text-[#F4F4F6]">Android compatible mode: up to 720p at 24 fps to avoid black streams. Keep Chrome in the foreground.</span>}
               </p>
               {!canCaptureStream ? (
@@ -195,7 +183,7 @@ export function SourceModal({
                       <button
                         type="button"
                         onClick={() => setActiveTab('local-sync')}
-                        className="mt-2.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#08080A]"
+                        className="pw-primary-button pw-button-compact mt-2.5"
                       >
                         Switch to 4K Sync
                       </button>
@@ -221,7 +209,7 @@ export function SourceModal({
                   <button
                     type="button"
                     onClick={() => streamInputRef.current?.click()}
-                    className="min-h-[48px] w-full rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
+                    className="pw-primary-button w-full"
                   >
                     Choose Local Video to Stream
                   </button>
@@ -233,7 +221,7 @@ export function SourceModal({
           {activeTab === 'local-sync' && (
             <div className="space-y-3">
               <p className="text-xs leading-relaxed text-[#8E8E98]">
-                Open the same video on both devices for original quality without streaming the video. PeerWatch checks that the files match.
+                Use matching video files on both devices to watch in original quality, without streaming the video.
               </p>
               <input
                 ref={syncInputRef}
@@ -252,7 +240,7 @@ export function SourceModal({
               <button
                 type="button"
                 onClick={() => syncInputRef.current?.click()}
-                className="min-h-[48px] w-full rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#08080A] transition hover:bg-white/90"
+                className="pw-primary-button w-full"
               >
                 Open Local Video File (4K Sync)
               </button>
