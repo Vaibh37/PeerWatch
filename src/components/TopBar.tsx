@@ -8,6 +8,7 @@ interface TopBarProps {
   isHost: boolean;
   onLeave: () => void;
   onRetryRelay: () => void;
+  onRetryDirect: () => void;
   onToggleReady: () => void;
   onHoverChange: (hovering: boolean) => void;
 }
@@ -30,7 +31,7 @@ function Presence({ name, host, speaking, waiting = false }: { name: string; hos
   );
 }
 
-export function TopBar({ visible, isHost, onLeave, onRetryRelay, onToggleReady, onHoverChange }: TopBarProps) {
+export function TopBar({ visible, isHost, onLeave, onRetryRelay, onRetryDirect, onToggleReady, onHoverChange }: TopBarProps) {
   const credentials = useRoomStore((s) => s.credentials);
   const localName = useRoomStore((s) => s.localName);
   const localSpeaking = useRoomStore((s) => s.localSpeaking);
@@ -115,7 +116,7 @@ export function TopBar({ visible, isHost, onLeave, onRetryRelay, onToggleReady, 
       {showConnectionAlert && connectionDetail && (
         <div role="status" className="pw-connection-alert">
           <span>{connectionDetail}</span>
-          {canRetry && <button type="button" onClick={onRetryRelay} className="pw-text-button">Retry with TURN</button>}
+          {canRetry && <div className="flex flex-wrap gap-3"><button type="button" onClick={onRetryDirect} className="pw-text-button">Retry direct</button><button type="button" onClick={onRetryRelay} className="pw-text-button">Retry with TURN</button></div>}
         </div>
       )}
 
@@ -145,7 +146,7 @@ export function TopBar({ visible, isHost, onLeave, onRetryRelay, onToggleReady, 
           {!isHost && localReady && !readyGateDismissed && (
             <button type="button" className="pw-text-button" onClick={onToggleReady}>Mark not ready</button>
           )}
-          {canRetry && !showConnectionAlert && <button type="button" onClick={onRetryRelay} className="pw-text-button">Retry with TURN</button>}
+          {canRetry && !showConnectionAlert && <div className="flex flex-wrap gap-3"><button type="button" onClick={onRetryDirect} className="pw-text-button">Retry direct</button><button type="button" onClick={onRetryRelay} className="pw-text-button">Retry with TURN</button></div>}
         </section>
       )}
     </header>

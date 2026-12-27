@@ -8,6 +8,7 @@ import type { RoomCredentials } from './types';
 interface ActiveSession {
   credentials: RoomCredentials;
   displayName: string;
+  expectsPartner: boolean;
 }
 
 export default function App() {
@@ -31,7 +32,7 @@ export default function App() {
       }
       void parseRoomInvite(nextHash).then((parsed) => {
         if (parsed && session && parsed.roomId !== session.credentials.roomId) {
-          setSession({ credentials: parsed, displayName: session.displayName });
+          setSession({ credentials: parsed, displayName: session.displayName, expectsPartner: true });
         }
       });
     };
@@ -40,9 +41,9 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [session]);
 
-  const handleEnterRoom = (credentials: RoomCredentials, displayName: string) => {
+  const handleEnterRoom = (credentials: RoomCredentials, displayName: string, expectsPartner: boolean) => {
     window.history.replaceState(null, '', credentials.fragment);
-    setSession({ credentials, displayName });
+    setSession({ credentials, displayName, expectsPartner });
   };
 
   const handleExitRoom = () => {
@@ -58,6 +59,7 @@ export default function App() {
           key={session.credentials.roomId}
           credentials={session.credentials}
           displayName={session.displayName}
+          expectsPartner={session.expectsPartner}
           onExit={handleExitRoom}
         />
       ) : (

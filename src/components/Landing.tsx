@@ -13,7 +13,7 @@ import type { RoomCredentials } from '../types';
 
 interface LandingProps {
   initialInviteFragment: string | null;
-  onEnterRoom: (credentials: RoomCredentials, displayName: string) => void;
+  onEnterRoom: (credentials: RoomCredentials, displayName: string, expectsPartner: boolean) => void;
 }
 
 export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
@@ -39,7 +39,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
       const credentials = await createRoomCredentials();
       setRelayPreference(relayPreferred);
       const inviteUrl = buildInviteUrl(credentials);
-      onEnterRoom(credentials, resolvedName);
+      onEnterRoom(credentials, resolvedName, false);
       // Clipboard permission or a stalled platform clipboard must never block joining.
       if (navigator.clipboard?.writeText) {
         void navigator.clipboard.writeText(inviteUrl).then(() => {
@@ -69,7 +69,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
         return;
       }
       setRelayPreference(relayPreferred || inviteRequestsRelay(inviteInput));
-      onEnterRoom(parsed, resolvedName);
+      onEnterRoom(parsed, resolvedName, true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not join room.');
     } finally {

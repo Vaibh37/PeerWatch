@@ -34,10 +34,11 @@ const HEARTBEAT_INTERVAL_MS = 2000;
 interface RoomViewProps {
   credentials: RoomCredentials;
   displayName: string;
+  expectsPartner: boolean;
   onExit: () => void;
 }
 
-export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
+export function RoomView({ credentials, displayName, expectsPartner, onExit }: RoomViewProps) {
   const fullscreenShellRef = useRef<HTMLDivElement | null>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<PeerWatchClient | null>(null);
@@ -430,7 +431,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
     if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px) and (orientation: portrait)').matches) {
       useRoomStore.getState().setChatOpen(true);
     }
-    void client.connect(credentials);
+    void client.connect(credentials, expectsPartner);
 
     return () => {
       if (heartbeatRef.current !== null) {
@@ -448,6 +449,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
     cleanupAllVoice,
     credentials,
     displayName,
+    expectsPartner,
     removeRemoteVoice,
     sendCurrentStateToPeer,
   ]);
@@ -953,6 +955,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
         isHost={isHost}
         onLeave={onExit}
         onRetryRelay={() => clientRef.current?.retryWithRelay()}
+        onRetryDirect={() => clientRef.current?.retryDirect()}
         onToggleReady={handleToggleReady}
         onHoverChange={setHoveringControls}
       />
