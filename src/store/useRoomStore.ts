@@ -231,7 +231,12 @@ export const useRoomStore = create<RoomState>((set) => ({
       syncStatus: source.mode === 'none' ? 'idle' : 'syncing',
     }),
 
-  setPlaybackState: (patch) => set((state) => ({ ...state, ...patch })),
+  // The ready gate is a one-time prompt for each source, not a paused-state overlay.
+  setPlaybackState: (patch) =>
+    set((state) => ({
+      ...patch,
+      readyGateDismissed: state.readyGateDismissed || patch.isPlaying === true,
+    })),
 
   setMovieVolume: (movieVolume) =>
     set({ movieVolume: Math.max(0, Math.min(1, movieVolume)) }),

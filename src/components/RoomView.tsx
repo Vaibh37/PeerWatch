@@ -953,6 +953,7 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
         isHost={isHost}
         onLeave={onExit}
         onRetryRelay={() => clientRef.current?.retryWithRelay()}
+        onToggleReady={handleToggleReady}
         onHoverChange={setHoveringControls}
       />
 

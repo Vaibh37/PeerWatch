@@ -8,6 +8,7 @@ interface TopBarProps {
   isHost: boolean;
   onLeave: () => void;
   onRetryRelay: () => void;
+  onToggleReady: () => void;
   onHoverChange: (hovering: boolean) => void;
 }
 
@@ -29,7 +30,7 @@ function Presence({ name, host, speaking, waiting = false }: { name: string; hos
   );
 }
 
-export function TopBar({ visible, isHost, onLeave, onRetryRelay, onHoverChange }: TopBarProps) {
+export function TopBar({ visible, isHost, onLeave, onRetryRelay, onToggleReady, onHoverChange }: TopBarProps) {
   const credentials = useRoomStore((s) => s.credentials);
   const localName = useRoomStore((s) => s.localName);
   const localSpeaking = useRoomStore((s) => s.localSpeaking);
@@ -46,6 +47,10 @@ export function TopBar({ visible, isHost, onLeave, onRetryRelay, onHoverChange }
   const setMovieMuted = useRoomStore((s) => s.setMovieMuted);
   const setVoiceVolume = useRoomStore((s) => s.setVoiceVolume);
   const pushToast = useRoomStore((s) => s.pushToast);
+  const autoPause = useRoomStore((s) => s.autoPauseOnPartnerBuffer);
+  const setAutoPause = useRoomStore((s) => s.setAutoPauseOnPartnerBuffer);
+  const localReady = useRoomStore((s) => s.localReady);
+  const readyGateDismissed = useRoomStore((s) => s.readyGateDismissed);
   const [copied, setCopied] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const copyTimer = useRef<number | null>(null);
@@ -133,6 +138,13 @@ export function TopBar({ visible, isHost, onLeave, onRetryRelay, onHoverChange }
           <label className="pw-volume-setting">Partner voice
             <input className="cinema-slider" type="range" min={0} max={1} step={0.05} value={voiceVolume} onChange={(e) => setVoiceVolume(Number(e.target.value))} aria-label="Voice volume" />
           </label>
+          <label className="flex cursor-pointer items-center gap-2 text-xs">
+            <input type="checkbox" checked={autoPause} onChange={(e) => setAutoPause(e.target.checked)} className="h-4 w-4 shrink-0 accent-white" />
+            <span>Auto-pause if partner buffers or disconnects</span>
+          </label>
+          {!isHost && localReady && !readyGateDismissed && (
+            <button type="button" className="pw-text-button" onClick={onToggleReady}>Mark not ready</button>
+          )}
           {canRetry && !showConnectionAlert && <button type="button" onClick={onRetryRelay} className="pw-text-button">Retry with TURN</button>}
         </section>
       )}
