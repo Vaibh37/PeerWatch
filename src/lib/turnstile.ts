@@ -47,20 +47,33 @@ export function loadTurnstile(): Promise<TurnstileApi> {
 export async function requestTurnstileToken(sitekey: string): Promise<string> {
   const api = await loadTurnstile();
   return new Promise((resolve, reject) => {
+    const slot = document.getElementById('pw-relay-verification');
+    if (!slot) {
+      reject(new Error('Relay verification unavailable'));
+      return;
+    }
     const container = document.createElement('div');
+    container.className = 'pw-relay-verification';
     container.setAttribute('aria-label', 'Relay access verification');
-    // Make any required interaction visible, especially on small touch screens.
-    Object.assign(container.style, {
-      position: 'fixed', left: '50%', top: '24%', transform: 'translateX(-50%)',
-      zIndex: '100', width: 'min(340px, calc(100vw - 24px))',
-    });
-    document.body.append(container);
+    const status = document.createElement('div');
+    status.className = 'pw-relay-verification-copy';
+    status.setAttribute('role', 'status');
+    const title = document.createElement('strong');
+    title.textContent = 'Verifying connection';
+    const detail = document.createElement('span');
+    detail.textContent = 'Complete the security check if prompted.';
+    status.append(title, detail);
+    const widget = document.createElement('div');
+    widget.className = 'pw-relay-verification-widget';
+    container.append(status, widget);
+    slot.append(container);
     let widgetId: string | undefined;
     let settled = false;
     const finish = (token?: string, reason = 'Relay verification unavailable') => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
+      observer.disconnect();
       if (widgetId !== undefined) {
         try { api.remove(widgetId); } catch { /* Already removed. */ }
       }
@@ -69,8 +82,13 @@ export async function requestTurnstileToken(sitekey: string): Promise<string> {
       else reject(new Error(reason));
     };
     const timeout = window.setTimeout(() => finish(undefined, 'Relay verification timed out; keep this tab open and retry'), 30000);
+    // Leaving the room must dismiss the check and release the pending request.
+    const observer = new MutationObserver(() => {
+      if (!container.isConnected) finish(undefined, 'Relay verification cancelled');
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
     try {
-      widgetId = api.render(container, {
+      widgetId = api.render(widget, {
         sitekey, action: 'peerwatch_turn', appearance: 'always', size: 'flexible', retry: 'auto', theme: 'dark',
         callback: (token) => finish(token),
         'error-callback': (code) => {

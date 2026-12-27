@@ -106,6 +106,8 @@ export function TopBar({ visible, isHost, onLeave, onRetryRelay, onHoverChange }
         </button>
       </div>
 
+      <div id="pw-relay-verification" />
+
       {connectionStatus === 'connected' && streamStats.icePath && (
         <div data-testid="ice-path" className="pw-ice-path">{streamStats.icePath === 'relay' ? 'TURN relay' : 'Direct P2P'}{streamStats.degraded ? ' · Adaptive quality' : ''}</div>
       )}
