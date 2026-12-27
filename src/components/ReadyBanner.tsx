@@ -30,16 +30,16 @@ export function ReadyBanner({
     <div className={`pw-ready-banner ${isHost ? 'is-host' : 'is-guest'}`}>
       <div className="pw-ready-layout">
         <div className="pw-ready-copy">
-          <p className="text-sm font-medium text-[#F4F4F6]">
+          <p>
             {peerList.length === 0
               ? 'Waiting for your partner to join'
               : everyoneReady
                 ? 'Both participants are ready'
                 : isHost
                   ? allPeersReady
-                    ? 'Partner is ready. Mark ready or start.'
+                    ? 'Partner is ready. Start when you are.'
                     : 'Waiting for your partner'
-                  : 'Mark ready when your video is loaded'}
+                  : 'Mark ready when your video is loaded.'}
           </p>
         </div>
 
@@ -48,11 +48,7 @@ export function ReadyBanner({
             type="button"
             onClick={onToggleReady}
             aria-pressed={localReady}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition ${
-              localReady
-                ? 'border border-white/40 bg-white/10 text-white'
-                : 'border border-white/10 bg-white/5 text-[#F4F4F6] hover:bg-white/10'
-            }`}
+            className="pw-secondary-button pw-button-compact pw-ready-button"
           >
             <Check className="h-4 w-4" />
             {localReady ? 'Ready' : 'I’m Ready'}
@@ -62,7 +58,7 @@ export function ReadyBanner({
             <button
               type="button"
               onClick={onStartNow}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#08080A] transition hover:bg-white/90"
+              className="pw-primary-button pw-button-compact"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               {everyoneReady ? 'Start Playback' : 'Start Now'}
