@@ -509,6 +509,32 @@ export function RoomView({ credentials, displayName, onExit }: RoomViewProps) {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, [setIsFullscreen, viewportFullscreen]);
 
+  // Native mobile fullscreen unlocks the Screen Orientation API on supporting browsers.
+  // Keep desktop windows and inline playback untouched, and release the lock on exit.
+  useEffect(() => {
+    const container = stageContainerRef.current;
+    if (!isFullscreen || !container ||
+        (!viewportFullscreen && document.fullscreenElement !== container)) return;
+    if (!window.matchMedia('(pointer: coarse)').matches ||
+        Math.min(window.screen.width, window.screen.height) > 1024) return;
+
+    const orientation = window.screen.orientation as (ScreenOrientation & {
+      lock?: (value: 'landscape') => Promise<void>;
+      unlock?: () => void;
+    }) | undefined;
+    if (typeof orientation?.lock !== 'function') return;
+
+    // Some mobile browsers reject orientation locking, particularly in viewport-only
+    // fullscreen. Keep cinema mode usable and let the device rotate normally.
+    try {
+      void orientation.lock('landscape').catch(() => {});
+    } catch { /* Unsupported or restricted by the browser. */ }
+
+    return () => {
+      try { orientation.unlock?.(); } catch { /* Fullscreen may already have released it. */ }
+    };
+  }, [isFullscreen, viewportFullscreen]);
+
   // iOS and Android keyboards can shrink the visual viewport independently of
   // the layout viewport. Keep the composer in the visible area without zoom hacks.
   useEffect(() => {

@@ -374,3 +374,41 @@ test('keeps the monochrome room controls usable on desktop and narrow mobile', a
     await context.close();
   }
 });
+
+test('mobile fullscreen requests landscape orientation and releases it on exit', async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173',
+    viewport: { width: 390, height: 844 },
+    screen: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const state = { locks: [] as string[], unlocks: 0 };
+      Object.defineProperty(window, '__cinemaRotation', { value: state });
+      Object.defineProperty(screen, 'orientation', {
+        configurable: true,
+        value: {
+          lock: async (mode: string) => { state.locks.push(mode); },
+          unlock: () => { state.unlocks++; },
+        },
+      });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start Private Room' }).click();
+    await page.getByRole('button', { name: 'Enter fullscreen' }).click();
+    await expect(page.locator('.pw-room')).toHaveClass(/pw-cinema/);
+    await expect.poll(() => page.evaluate(() =>
+      (window as unknown as { __cinemaRotation: { locks: string[] } }).__cinemaRotation.locks
+    )).toEqual(['landscape']);
+    await page.getByRole('button', { name: 'Exit fullscreen' }).click();
+    await expect(page.locator('.pw-room')).not.toHaveClass(/pw-cinema/);
+    await expect.poll(() => page.evaluate(() =>
+      (window as unknown as { __cinemaRotation: { unlocks: number } }).__cinemaRotation.unlocks
+    )).toBeGreaterThan(0);
+  } finally {
+    await context.close();
+  }
+});
