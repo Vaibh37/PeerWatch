@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const INACTIVITY_TIMEOUT_MS = 2500;
+const INACTIVITY_TIMEOUT_MS = 1500;
 
 interface UseAutoHideOptions {
   isPlaying: boolean;

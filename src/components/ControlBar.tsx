@@ -40,7 +40,7 @@ export function ControlBar({ visible, cinemaActions, canControlPlayback, onToggl
   const progress = Math.max(0, Math.min(100, (currentTime / safeDuration) * 100));
 
   return (
-    <div className={`pw-transport ${visible ? '' : 'pw-controls-hidden'}`} onMouseEnter={() => onHoverChange(true)} onMouseLeave={() => onHoverChange(false)}>
+    <div className={`pw-transport ${visible ? '' : 'pw-controls-hidden'}`} onPointerEnter={(event) => { if (event.pointerType === 'mouse') onHoverChange(true); }} onPointerLeave={(event) => { if (event.pointerType === 'mouse') onHoverChange(false); }}>
       {hasMedia && <div className="pw-timeline">
         <span>{formatDuration(currentTime)}</span>
         <input type="range" min={0} max={safeDuration} step={0.5} value={Math.min(currentTime, safeDuration)} disabled={!canControlPlayback} onChange={(e) => onSeek(Number(e.target.value))} aria-label="Playback timeline" aria-valuetext={`${formatDuration(currentTime)} of ${formatDuration(duration)}`} className="cinema-slider pw-progress-slider" style={{ '--pw-progress': `${progress}%` } as CSSProperties} />

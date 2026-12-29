@@ -54,7 +54,7 @@ export function FloatingChat({ onSendMessage, onSendReaction, onHoverChange, onT
   };
 
   return (
-    <aside className="pw-chat" aria-label="Room chat" onMouseEnter={() => onHoverChange(true)} onMouseLeave={() => onHoverChange(false)}>
+    <aside className="pw-chat" aria-label="Room chat" onPointerEnter={(event) => { if (event.pointerType === 'mouse') onHoverChange(true); }} onPointerLeave={(event) => { if (event.pointerType === 'mouse') onHoverChange(false); }}>
       <div className="pw-chat-heading">
         <div><h2>Chat</h2><p>Messages are not saved</p></div>
         <button type="button" onClick={() => setChatOpen(false)} className="pw-icon-button" aria-label="Close chat"><X size={20} /></button>
