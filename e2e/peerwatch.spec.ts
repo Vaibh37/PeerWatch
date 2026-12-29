@@ -609,7 +609,19 @@ test('landing credit is top-right, animated, accessible, and absent from the wat
       expect(bounds!.y).toBeLessThanOrEqual(40);
       expect(bounds!.height).toBeGreaterThanOrEqual(44);
       await expect.poll(() => credit.evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-reveal');
-      expect(await credit.locator('.pw-credit-orbit').evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-orbit');
+      const butterfly = credit.locator('svg.pw-credit-butterfly');
+      await expect(butterfly).toBeVisible();
+      await expect(butterfly).toHaveAttribute('aria-hidden', 'true');
+      await expect(butterfly.locator('.pw-credit-wing')).toHaveCount(2);
+      expect(await butterfly.evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-flight');
+      for (const wing of await butterfly.locator('.pw-credit-wing').all()) {
+        expect(await wing.evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-wing-fold');
+      }
+      if (viewport.width === 1440) {
+        const leftWing = butterfly.locator('.pw-credit-wing-left');
+        const firstTransform = await leftWing.evaluate(el => getComputedStyle(el).transform);
+        await expect.poll(() => leftWing.evaluate(el => getComputedStyle(el).transform), { timeout: 6000 }).not.toBe(firstTransform);
+      }
       expect(await credit.locator('.pw-credit-handle').evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-light');
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
