@@ -593,9 +593,9 @@ test('landing credit is top-right, animated, accessible, and absent from the wat
     for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/');
-      const credit = page.getByRole('link', { name: /With gratitude to Likitha/ });
+      const credit = page.getByRole('link', { name: /Special thanks to Likitha/ });
       await expect(credit).toBeVisible();
-      await expect(credit.locator('.pw-credit-kicker')).toHaveText('With gratitude');
+      await expect(credit.locator('.pw-credit-kicker')).toHaveText('Special thanks to');
       await expect(credit.locator('.pw-credit-handle')).toHaveText('@Likitha_3126');
       await expect(credit).toHaveAttribute('href', 'https://x.com/Likitha_3126');
       await expect(credit).toHaveAttribute('rel', 'noopener noreferrer');
@@ -625,16 +625,16 @@ test('landing credit is top-right, animated, accessible, and absent from the wat
       expect(await credit.locator('.pw-credit-handle').evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-light');
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const reduceCredit = page.getByRole('link', { name: /With gratitude to Likitha/ });
+    const reduceCredit = page.getByRole('link', { name: /Special thanks to Likitha/ });
     const reducedStyles = await reduceCredit.evaluate(el => [el, ...el.querySelectorAll('*')].map(node => getComputedStyle(node).animationName));
     expect(reducedStyles.every(name => name === 'none')).toBe(true);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.getByPlaceholder('e.g. Alex').fill('Alex');
     await page.getByRole('button', { name: 'Start Private Room' }).click();
     await expect(page.locator('.pw-header')).toBeVisible();
-    await expect(page.getByRole('link', { name: /With gratitude to Likitha/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Special thanks to Likitha/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Enter fullscreen' }).click();
-    await expect(page.getByRole('link', { name: /With gratitude to Likitha/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Special thanks to Likitha/ })).toHaveCount(0);
   } finally {
     await context.close();
   }

@@ -82,7 +82,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
     <main className="pw-landing">
       <aside className="pw-landing-credit">
         <a href="https://x.com/Likitha_3126" target="_blank" rel="noopener noreferrer"
-          aria-label="With gratitude to Likitha, view @Likitha_3126 on X">
+          aria-label="Special thanks to Likitha, view @Likitha_3126 on X">
           <svg className="pw-credit-butterfly" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false">
             <g className="pw-credit-wing pw-credit-wing-left">
               <path d="M17.5 18.7 2.7 5.2 5.1 15.8 11.4 20.7Z" fill="#e1e4e8" />
@@ -101,7 +101,7 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
             <path d="M18 14.6v9.8 M18 15l-2.2-3.5 M18 15l2.2-3.5" stroke="#d9dee6" strokeWidth=".95" strokeLinecap="round" fill="none" />
           </svg>
           <span className="pw-credit-copy">
-            <span className="pw-credit-kicker">With gratitude</span>
+            <span className="pw-credit-kicker">Special thanks to</span>
             <strong className="pw-credit-handle">@Likitha_3126</strong>
           </span>
         </a>
