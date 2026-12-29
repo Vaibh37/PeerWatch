@@ -26,7 +26,7 @@ jobs:
       VITE_TURN_TOKEN_ENDPOINT: https://peerwatch-turn.anime-axis-core37.workers.dev/turn
       VITE_TURNSTILE_SITE_KEY: 0x4AAAAAAG4jUjDeK8kIIoLB
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
