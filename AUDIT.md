@@ -1,4 +1,6 @@
-# PeerWatch 2.1 — independent dependency remediation and browser verification
+# PeerWatch 2.1 — historical dependency remediation and browser verification
+
+This is an archived audit of the initial 2.1 migration, not the current release status. See the [current verification workflows](https://github.com/Vaibh37/PeerWatch/actions) and [README](README.md) for present-day checks.
 
 ## Dependency advisories
 

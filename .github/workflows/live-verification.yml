@@ -9,13 +9,15 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['.github/workflows/live-verification.yml', 'src/**', 'e2e/**', 'package-lock.json', 'playwright.config.ts', 'cloudflare/**']
+    paths: ['.github/workflows/live-verification.yml', 'src/**', 'e2e/**', 'package.json', 'package-lock.json', 'playwright.config.ts', 'cloudflare/**']
 
 permissions:
   contents: read
 
 jobs:
   live-e2e:
+    # Do not send traffic to the canonical service from forks.
+    if: github.repository == 'Vaibh37/PeerWatch'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -25,6 +27,8 @@ jobs:
       VITE_TURNSTILE_SITE_KEY: 0x4AAAAAAG4jUjDeK8kIIoLB
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -60,6 +64,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y coturn
+          sudo systemctl stop coturn
       - name: Verify actual relay-only ICE, room join and playback against production
         run: bash e2e/run-controlled-relay.sh
       - name: Report verification scope

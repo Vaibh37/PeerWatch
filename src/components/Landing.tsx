@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadTurnstile } from '../lib/turnstile';
-import { ArrowRight, ChevronDown, Lock } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, Sparkles } from 'lucide-react';
 import {
   buildInviteUrl,
   createRoomCredentials,
@@ -115,6 +115,14 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
           </details>
         </div>
       </div>
+      <footer className="pw-landing-credit">
+        <a href="https://x.com/Likitha_3126" target="_blank" rel="noopener noreferrer"
+          aria-label="Inspired by Likitha, view @Likitha_3126 on X">
+          <Sparkles size={15} className="pw-credit-sparkle" aria-hidden="true" />
+          <span>Inspired by <strong>@Likitha_3126</strong></span>
+          <ArrowRight size={13} className="pw-credit-arrow" aria-hidden="true" />
+        </a>
+      </footer>
     </main>
   );
 }

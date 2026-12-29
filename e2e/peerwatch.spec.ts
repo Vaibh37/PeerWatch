@@ -584,3 +584,32 @@ test('mobile fullscreen rotates the cinema even when the browser rejects rotatio
     await context.close();
   }
 });
+
+test('landing credit is accessible, responsive, and absent from the watch room', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173', reducedMotion: 'reduce' });
+  try {
+    const page = await context.newPage();
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      const credit = page.getByRole('link', { name: /Inspired by Likitha/ });
+      await credit.scrollIntoViewIfNeeded();
+      await expect(credit).toBeVisible();
+      await expect(credit).toHaveAttribute('href', 'https://x.com/Likitha_3126');
+      await expect(credit).toHaveAttribute('rel', 'noopener noreferrer');
+      const bounds = await credit.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(await page.locator('.pw-credit-sparkle').evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+    }
+    await page.getByPlaceholder('e.g. Alex').fill('Alex');
+    await page.getByRole('button', { name: 'Start Private Room' }).click();
+    await expect(page.locator('.pw-header')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Inspired by Likitha/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Enter fullscreen' }).click();
+    await expect(page.getByRole('link', { name: /Inspired by Likitha/ })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
