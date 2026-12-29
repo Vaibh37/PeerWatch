@@ -326,7 +326,9 @@ input[type="range"].pw-progress-slider:disabled::-webkit-slider-thumb { backgrou
 .pw-cinema { background:#000; --pw-cinema-safe-bottom:env(safe-area-inset-bottom); --pw-cinema-rail-height:102px; }
 .pw-cinema .pw-header { position:absolute; top:env(safe-area-inset-top); left:0; right:0; background:linear-gradient(to bottom, #000e, #0000); z-index:35; }
 .pw-cinema .pw-header-line { border-bottom:0; min-height:48px; }
-.pw-cinema .pw-wordmark { font-size:18px; letter-spacing:-.03em; }
+.pw-cinema .pw-header .pw-wordmark,
+.pw-cinema .pw-header .pw-invite-button { display:none; }
+.pw-cinema .pw-header .pw-header-actions { margin-inline-start:auto; }
 .pw-cinema .pw-presence-row { min-height:48px; }
 .pw-cinema .pw-header:has(.pw-connection-alert), .pw-cinema .pw-header:has(#pw-relay-verification:not(:empty)), .pw-cinema .pw-header:has(.pw-room-settings) { background:#080808f5; }
 .pw-cinema .pw-header .pw-icon-button:hover, .pw-cinema .pw-source-button:hover, .pw-cinema .pw-transport .pw-icon-button:hover { background:#ffffff22; }
