@@ -165,18 +165,53 @@ input[type="range"].cinema-slider::-moz-range-thumb { height: 13px; width: 13px;
 .pw-landing-description { color: #bababa; font-size: 16px; line-height: 1.65; font-weight: 430; margin-top: 20px; max-width: 410px; }
 .pw-landing-privacy { display: flex; align-items: center; gap: 8px; color: #b8b8b8; font-size: 13px; margin-top: 26px; }
 .pw-landing-privacy svg { color: var(--pw-active); flex-shrink: 0; }
-/* The landing-only credit stays in the document flow on small screens. */
-.pw-landing-credit { align-self: flex-end; margin-top: 16px; flex-shrink: 0; animation: pw-credit-enter 700ms cubic-bezier(.2,.8,.2,1) both; }
-.pw-landing-credit a { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; padding: 0 4px; color: #a4a4a4; text-decoration: none; font-size: 12px; letter-spacing: .015em; }
-.pw-landing-credit strong { color: #efefef; font-weight: 620; }
-.pw-landing-credit a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.pw-landing-credit a:focus-visible { outline: 2px solid #cecece; outline-offset: 4px; border-radius: 3px; }
-.pw-credit-sparkle { color: #d9c7ea; flex-shrink: 0; animation: pw-credit-twinkle 2.8s ease-in-out 2; }
-.pw-credit-arrow { opacity: .7; transition: transform 180ms ease; flex-shrink: 0; }
-.pw-landing-credit a:hover .pw-credit-arrow { transform: translateX(3px); }
-@keyframes pw-credit-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes pw-credit-twinkle { 0%,100% { opacity: .85; transform: scale(1) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(12deg); filter: drop-shadow(0 0 5px #d9c7ea70); } }
-@media (prefers-reduced-motion: reduce) { .pw-landing-credit, .pw-credit-sparkle { animation: none !important; } .pw-credit-arrow { transition: none !important; } }
+/* A landing-only acknowledgement with a silver folded-paper butterfly. */
+.pw-landing-credit { align-self: flex-end; flex-shrink: 0; margin-bottom: 16px; max-width: 100%; }
+.pw-landing-credit a {
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px;
+  min-height: 44px; padding: 0 2px; color: #dedbd6; text-decoration: none;
+  animation: pw-credit-reveal 850ms cubic-bezier(.2,.8,.2,1) both;
+}
+.pw-credit-butterfly {
+  display: block; flex-shrink: 0; overflow: visible;
+  animation: pw-credit-flight 4.8s ease-in-out infinite;
+}
+.pw-credit-wing {
+  transform-box: view-box; transform-origin: 50% 52%;
+  animation: pw-credit-wing-fold 4.8s ease-in-out infinite;
+}
+.pw-landing-credit a:hover .pw-credit-butterfly {
+  filter: drop-shadow(0 0 5px #c5ccd75c);
+}
+.pw-credit-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.pw-credit-kicker { color: #a8a09d; font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; }
+.pw-credit-handle {
+  display: block; color: #f1efec; font-size: 13px; font-weight: 620; line-height: 1.25;
+  background: linear-gradient(108deg, #f1efec 32%, #bac6d5 42%, #fff 53%, #f1efec 63%);
+  background-size: 260% 100%; background-position: 100% center;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: pw-credit-light 5s ease-in-out infinite;
+}
+.pw-landing-credit a:hover .pw-credit-handle { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c8d1dd; }
+.pw-landing-credit a:focus-visible { outline: 1px solid #cecece; outline-offset: 3px; border-radius: 3px; }
+@keyframes pw-credit-reveal {
+  from { opacity: 0; transform: translateY(-7px); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes pw-credit-flight {
+  0%, 18%, 54%, 100% { transform: translateY(0) rotate(-3deg); }
+  31%, 43% { transform: translateY(-3px) rotate(3deg); }
+}
+@keyframes pw-credit-wing-fold {
+  0%, 18%, 36%, 55%, 100% { transform: scaleX(1); }
+  27% { transform: scaleX(.4); }
+  46% { transform: scaleX(.58); }
+}
+@keyframes pw-credit-light { 0%, 16% { background-position: 100% center; } 47%, 100% { background-position: 0% center; } }
+@media (prefers-reduced-motion: reduce) {
+  .pw-landing-credit a, .pw-credit-butterfly, .pw-credit-wing, .pw-credit-handle { animation: none !important; }
+  .pw-credit-handle { background: none; -webkit-text-fill-color: currentColor; }
+}
 .pw-landing-form { min-width: 0; border-top: 1px solid var(--pw-line); padding-top: 22px; display: flex; flex-direction: column; gap: 14px; }
 .pw-field-label { display: flex; flex-direction: column; gap: 8px; color: #e2e2e2; font-size: 13px; font-weight: 560; letter-spacing: .005em; min-width: 0; }
 .pw-field-label input, .pw-message-form input, .pw-dialog-input {

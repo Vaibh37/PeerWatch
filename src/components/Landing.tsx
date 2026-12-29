@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadTurnstile } from '../lib/turnstile';
-import { ArrowRight, ChevronDown, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock } from 'lucide-react';
 import {
   buildInviteUrl,
   createRoomCredentials,
@@ -80,6 +80,32 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
 
   return (
     <main className="pw-landing">
+      <aside className="pw-landing-credit">
+        <a href="https://x.com/Likitha_3126" target="_blank" rel="noopener noreferrer"
+          aria-label="Special thanks to Likitha, view @Likitha_3126 on X">
+          <svg className="pw-credit-butterfly" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false">
+            <g className="pw-credit-wing pw-credit-wing-left">
+              <path d="M17.5 18.7 2.7 5.2 5.1 15.8 11.4 20.7Z" fill="#e1e4e8" />
+              <path d="M2.7 5.2 14.4 9.1 17.5 18.7Z" fill="#a2aab6" />
+              <path d="M5.1 15.8 17.5 18.7 11.4 20.7Z" fill="#818894" />
+              <path d="M17.5 18.7 11.4 20.7 7.1 26.8 13.8 30.4Z" fill="#c8cdd4" />
+              <path d="M11.4 20.7 13.8 30.4 7.1 26.8Z" fill="#969eaa" />
+            </g>
+            <g className="pw-credit-wing pw-credit-wing-right">
+              <path d="M18.5 18.7 33.3 5.2 30.9 15.8 24.6 20.7Z" fill="#e1e4e8" />
+              <path d="M33.3 5.2 21.6 9.1 18.5 18.7Z" fill="#a2aab6" />
+              <path d="M30.9 15.8 18.5 18.7 24.6 20.7Z" fill="#818894" />
+              <path d="M18.5 18.7 24.6 20.7 28.9 26.8 22.2 30.4Z" fill="#c8cdd4" />
+              <path d="M24.6 20.7 22.2 30.4 28.9 26.8Z" fill="#969eaa" />
+            </g>
+            <path d="M18 14.6v9.8 M18 15l-2.2-3.5 M18 15l2.2-3.5" stroke="#d9dee6" strokeWidth=".95" strokeLinecap="round" fill="none" />
+          </svg>
+          <span className="pw-credit-copy">
+            <span className="pw-credit-kicker">Special thanks to</span>
+            <strong className="pw-credit-handle">@Likitha_3126</strong>
+          </span>
+        </a>
+      </aside>
       <div className="pw-landing-layout">
         <div className="pw-landing-intro">
           <h1 className="pw-landing-brand">PeerWatch</h1>
@@ -115,14 +141,6 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
           </details>
         </div>
       </div>
-      <footer className="pw-landing-credit">
-        <a href="https://x.com/Likitha_3126" target="_blank" rel="noopener noreferrer"
-          aria-label="Inspired by Likitha, view @Likitha_3126 on X">
-          <Sparkles size={15} className="pw-credit-sparkle" aria-hidden="true" />
-          <span>Inspired by <strong>@Likitha_3126</strong></span>
-          <ArrowRight size={13} className="pw-credit-arrow" aria-hidden="true" />
-        </a>
-      </footer>
     </main>
   );
 }
