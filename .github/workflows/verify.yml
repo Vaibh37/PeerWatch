@@ -24,3 +24,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Install runner-local TURN server
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y coturn
+      - name: Verify relay-only ICE with actual authenticated TURN
+        run: bash e2e/run-controlled-relay.sh

@@ -1,25 +1,86 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser } from '@playwright/test';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLE_VIDEO = path.join(__dirname, 'fixtures', 'sample.webm');
 
-async function createPeerContext(browser: Browser): Promise<{ context: BrowserContext; page: Page }> {
+// The default suite exercises ordinary rooms. Controlled mode runs the same
+// behavior through a real, authenticated runner-local TURN server. Production
+// mode keeps the real Cloudflare challenge and broker completely untouched.
+const relayMode = process.env.PEERWATCH_E2E_RELAY;
+if (relayMode && relayMode !== 'controlled' && relayMode !== 'production') {
+  throw new Error('PEERWATCH_E2E_RELAY must be controlled or production');
+}
+if (relayMode === 'production' && !process.env.PEERWATCH_LIVE_URL) {
+  throw new Error('Production relay verification requires PEERWATCH_LIVE_URL');
+}
+
+async function createPeerContext(browser: Browser, controlledRelay = false) {
   const context = await browser.newContext({
     baseURL: process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173',
     permissions: ['microphone', 'clipboard-read', 'clipboard-write'],
   });
   // Fonts are cosmetic; keep loopback WebRTC tests independent of Google availability.
   await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
+  let brokerRequests = 0;
+  if (controlledRelay) {
+    const endpoint = process.env.VITE_TURN_TOKEN_ENDPOINT;
+    const username = process.env.PEERWATCH_E2E_TURN_USERNAME;
+    const credential = process.env.PEERWATCH_E2E_TURN_PASSWORD;
+    if (!endpoint || !username || !credential || !process.env.VITE_TURNSTILE_SITE_KEY) {
+      await context.close();
+      throw new Error('Controlled TURN requires the configured broker/site key and runner-local TURN credentials');
+    }
+    const origin = new URL(process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173').origin;
+    const fixtureToken = 'peerwatch-controlled-e2e-only';
+    // Test-only boundary fixtures. Never send this token to Cloudflare or
+    // serve these credentials publicly. All ICE/data/media traffic is real.
+    await context.route(endpoint, async (route) => {
+      const request = route.request();
+      const headers = {
+        'access-control-allow-origin': origin,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'content-type',
+        'cache-control': 'no-store',
+      };
+      if (request.method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+      if (request.method() !== 'POST' || request.postDataJSON()?.token !== fixtureToken) {
+        await route.fulfill({ status: 403, headers, json: { error: 'Unexpected test request' } });
+        return;
+      }
+      brokerRequests++;
+      await route.fulfill({
+        status: 200, headers,
+        json: { ttl: 900, iceServers: [{
+          urls: 'turn:127.0.0.1:34781?transport=udp', username, credential,
+        }] },
+      });
+    });
+    await context.addInitScript((token) => {
+      Object.defineProperty(window, 'turnstile', {
+        value: {
+          render: (_container: HTMLElement, options: { callback: (value: string) => void }) => {
+            queueMicrotask(() => options.callback(token));
+            return 'controlled-e2e-widget';
+          },
+          remove: () => {},
+        },
+      });
+    }, fixtureToken);
+  }
   const page = await context.newPage();
   page.on('pageerror', (error) => console.error('Browser error:', error.message));
-  return { context, page };
+  return { context, page, brokerRequests: () => brokerRequests };
 }
 
 async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName = 'Bob', forceRelay = false) {
-  const host = await createPeerContext(browser);
-  const guest = await createPeerContext(browser);
+  const controlled = forceRelay && relayMode === 'controlled';
+  const host = await createPeerContext(browser, controlled);
+  const guest = await createPeerContext(browser, controlled);
 
   await host.page.goto('/');
   await host.page.getByPlaceholder('e.g. Alex').fill(hostName);
@@ -52,6 +113,10 @@ async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName
   }
 
   if (forceRelay) {
+    if (controlled) {
+      expect(host.brokerRequests()).toBeGreaterThan(0);
+      expect(guest.brokerRequests()).toBeGreaterThan(0);
+    }
     await expect(guest.page).toHaveURL(/\?relay=1#/);
     for (const peer of [host, guest]) {
       await peer.page.getByRole('button', { name: /Connection and audio settings/ }).click();
@@ -63,127 +128,130 @@ async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName
 }
 
 test.describe('PeerWatch two-context WebRTC E2E', () => {
-  test('verifies room join, chat, reactions, ready states, 4K sync playback, and host failover', async ({
-    browser,
-  }) => {
-    const { host, guest } = await createAndJoinRoom(browser, 'Alice', 'Bob', Boolean(process.env.PEERWATCH_LIVE_URL));
+  for (const forceRelay of [false, ...(relayMode ? [true] : [])]) {
+    test(`verifies room join, chat, reactions, ready states, 4K sync playback, and host failover${forceRelay ? ` @relay (${relayMode})` : ' (direct)'}`, async ({
+      browser,
+    }) => {
+      const { host, guest } = await createAndJoinRoom(browser, 'Alice', 'Bob', forceRelay);
 
-    try {
-      // 1. Chat & Reactions
-      await host.page.getByRole('button', { name: 'Toggle chat' }).click();
-      await host.page.getByPlaceholder('Message...').fill('Hey Bob, ready for movie night?');
-      await host.page.getByRole('button', { name: 'Send message' }).click();
+      try {
+        // 1. Chat & Reactions
+        await host.page.getByRole('button', { name: 'Toggle chat' }).click();
+        await host.page.getByPlaceholder('Message...').fill('Hey Bob, ready for movie night?');
+        await host.page.getByRole('button', { name: 'Send message' }).click();
 
-      await guest.page.getByRole('button', { name: 'Toggle chat' }).click();
-      await expect(guest.page.getByText('Hey Bob, ready for movie night?')).toBeVisible();
+        await guest.page.getByRole('button', { name: 'Toggle chat' }).click();
+        await expect(guest.page.getByText('Hey Bob, ready for movie night?')).toBeVisible();
 
-      await guest.page.getByPlaceholder('Message...').fill('Ready!');
-      await guest.page.getByRole('button', { name: 'Send message' }).click();
-      await expect(host.page.getByText('Ready!')).toBeVisible();
+        await guest.page.getByPlaceholder('Message...').fill('Ready!');
+        await guest.page.getByRole('button', { name: 'Send message' }).click();
+        await expect(host.page.getByText('Ready!')).toBeVisible();
 
-      // Send reaction from host and verify overlay renders on guest
-      await host.page.getByRole('button', { name: 'Send 🍿 reaction' }).click();
-      await expect(guest.page.locator('.animate-reaction-float', { hasText: '🍿' })).toBeVisible();
+        // Send reaction from host and verify overlay renders on guest
+        await host.page.getByRole('button', { name: 'Send 🍿 reaction' }).click();
+        await expect(guest.page.locator('.animate-reaction-float', { hasText: '🍿' })).toBeVisible();
 
-      // Close chats so controls stay unobscured
-      await host.page.getByRole('button', { name: 'Close chat' }).click();
-      await guest.page.getByRole('button', { name: 'Close chat' }).click();
+        // Close chats so controls stay unobscured
+        await host.page.getByRole('button', { name: 'Close chat' }).click();
+        await guest.page.getByRole('button', { name: 'Close chat' }).click();
 
-      // 2. Load 4K Local Sync on both peers
-      await host.page.getByRole('button', { name: /Source/i }).first().click();
-      await host.page.getByRole('button', { name: '4K Sync', exact: true }).click();
-      await host.page.locator('input[type="file"]').setInputFiles(SAMPLE_VIDEO);
+        // 2. Load 4K Local Sync on both peers
+        await host.page.getByRole('button', { name: /Source/i }).first().click();
+        await host.page.getByRole('button', { name: '4K Sync', exact: true }).click();
+        await host.page.locator('input[type="file"]').setInputFiles(SAMPLE_VIDEO);
 
-      await expect(guest.page.getByText('Open your local copy for 4K Sync')).toBeVisible();
-      await guest.page.getByRole('button', { name: 'Select Local File' }).click();
-      await guest.page.getByRole('button', { name: '4K Sync', exact: true }).click();
-      await guest.page.locator('input[type="file"]').setInputFiles(SAMPLE_VIDEO);
+        await expect(guest.page.getByText('Open your local copy for 4K Sync')).toBeVisible();
+        await guest.page.getByRole('button', { name: 'Select Local File' }).click();
+        await guest.page.getByRole('button', { name: '4K Sync', exact: true }).click();
+        await guest.page.locator('input[type="file"]').setInputFiles(SAMPLE_VIDEO);
 
-      // Matching fingerprints should not show any mismatch warning
-      await expect(guest.page.getByText(/File fingerprints differ/i)).toHaveCount(0);
+        // Matching fingerprints should not show any mismatch warning
+        await expect(guest.page.getByText(/File fingerprints differ/i)).toHaveCount(0);
 
-      // 3. Ready States
-      await guest.page.getByRole('button', { name: 'I’m Ready' }).click();
-      await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
-      await expect(host.page.getByText(/Partner is ready/i)).toBeVisible();
-      await guest.page.getByRole('button', { name: /Connection and audio settings/ }).click();
-      await expect(guest.page.getByRole('checkbox', { name: /Auto-pause if partner buffers or disconnects/ })).toBeChecked();
-      await guest.page.getByRole('button', { name: 'Mark not ready' }).click();
-      await guest.page.getByRole('button', { name: 'Close room settings' }).click();
-      await expect(guest.page.getByRole('button', { name: 'I’m Ready' })).toBeVisible();
-      await guest.page.getByRole('button', { name: 'I’m Ready' }).click();
-      await expect(host.page.getByText(/Partner is ready/i)).toBeVisible();
+        // 3. Ready States
+        await guest.page.getByRole('button', { name: 'I’m Ready' }).click();
+        await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
+        await expect(host.page.getByText(/Partner is ready/i)).toBeVisible();
+        await guest.page.getByRole('button', { name: /Connection and audio settings/ }).click();
+        await expect(guest.page.getByRole('checkbox', { name: /Auto-pause if partner buffers or disconnects/ })).toBeChecked();
+        await guest.page.getByRole('button', { name: 'Mark not ready' }).click();
+        await guest.page.getByRole('button', { name: 'Close room settings' }).click();
+        await expect(guest.page.getByRole('button', { name: 'I’m Ready' })).toBeVisible();
+        await guest.page.getByRole('button', { name: 'I’m Ready' }).click();
+        await expect(host.page.getByText(/Partner is ready/i)).toBeVisible();
 
-      await host.page.getByRole('button', { name: 'I’m Ready' }).click();
-      await expect(host.page.getByText('Both participants are ready')).toBeVisible();
+        await host.page.getByRole('button', { name: 'I’m Ready' }).click();
+        await expect(host.page.getByText('Both participants are ready')).toBeVisible();
 
-      // 4. Playback Synchronization (play, seek, pause)
-      await host.page.getByRole('button', { name: 'Start Playback' }).click();
+        // 4. Playback Synchronization (play, seek, pause)
+        await host.page.getByRole('button', { name: 'Start Playback' }).click();
 
-      await expect
-        .poll(
-          () =>
-            host.page.evaluate(() => {
-              const v = document.querySelector('video');
-              return v ? !v.paused : false;
-            }),
-          { timeout: 10_000 }
-        )
-        .toBe(true);
+        await expect
+          .poll(
+            () =>
+              host.page.evaluate(() => {
+                const v = document.querySelector('video');
+                return v ? !v.paused : false;
+              }),
+            { timeout: 10_000 }
+          )
+          .toBe(true);
 
-      await expect
-        .poll(
-          () =>
-            guest.page.evaluate(() => {
-              const v = document.querySelector('video');
-              return v ? !v.paused : false;
-            }),
-          { timeout: 10_000 }
-        )
-        .toBe(true);
+        await expect
+          .poll(
+            () =>
+              guest.page.evaluate(() => {
+                const v = document.querySelector('video');
+                return v ? !v.paused : false;
+              }),
+            { timeout: 10_000 }
+          )
+          .toBe(true);
 
-      // Host seeks via slider to 4.0s -> Guest must sync near 4.0s
-      await host.page.mouse.move(400, 300);
-      await host.page.getByRole('slider', { name: 'Playback timeline' }).fill('4');
-      await expect
-        .poll(
-          () =>
-            guest.page.evaluate(() => {
-              const v = document.querySelector('video');
-              return v ? v.currentTime : 0;
-            }),
-          { timeout: 10_000 }
-        )
-        .toBeGreaterThanOrEqual(3.0);
+        // Host seeks via slider to 4.0s -> Guest must sync near 4.0s
+        await host.page.mouse.move(400, 300);
+        await host.page.getByRole('slider', { name: 'Playback timeline' }).fill('4');
+        await expect
+          .poll(
+            () =>
+              guest.page.evaluate(() => {
+                const v = document.querySelector('video');
+                return v ? v.currentTime : 0;
+              }),
+            { timeout: 10_000 }
+          )
+          .toBeGreaterThanOrEqual(3.0);
 
-      // Wake cinema auto-hide UI before clicking Pause -> Guest pauses
-      await host.page.mouse.move(420, 320);
-      await host.page.getByRole('button', { name: 'Pause' }).click();
-      await expect
-        .poll(
-          () =>
-            guest.page.evaluate(() => {
-              const v = document.querySelector('video');
-              return v ? v.paused : false;
-            }),
-          { timeout: 10_000 }
-        )
-        .toBe(true);
+        // Wake cinema auto-hide UI before clicking Pause -> Guest pauses
+        await host.page.mouse.move(420, 320);
+        await host.page.getByRole('button', { name: 'Pause' }).click();
+        await expect
+          .poll(
+            () =>
+              guest.page.evaluate(() => {
+                const v = document.querySelector('video');
+                return v ? v.paused : false;
+              }),
+            { timeout: 10_000 }
+          )
+          .toBe(true);
 
-      await expect(host.page.locator('.pw-ready-banner')).toHaveCount(0);
-      await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
+        await expect(host.page.locator('.pw-ready-banner')).toHaveCount(0);
+        await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
 
-      // 5. Deterministic Host Failover (4K Sync mode)
-      await host.context.close();
+        // 5. Deterministic Host Failover (4K Sync mode)
+        await host.context.close();
 
-      await expect(guest.page.getByText('You are now the host')).toBeVisible({ timeout: 20_000 });
-      await expect(guest.page.locator('header').getByText('Host', { exact: true })).toBeVisible();
-      await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
-    } finally {
-      await host.context.close().catch(() => {});
-      await guest.context.close().catch(() => {});
-    }
-  });
+        await expect(guest.page.getByText('You are now the host')).toBeVisible({ timeout: 20_000 });
+        await expect(guest.page.locator('header').getByText('Host', { exact: true })).toBeVisible();
+        await expect(guest.page.locator('.pw-ready-banner')).toHaveCount(0);
+      } finally {
+        await host.context.close().catch(() => {});
+        await guest.context.close().catch(() => {});
+      }
+    });
+
+  }
 
   test('verifies voice communication with fake mic stream and clean mute teardown', async ({
     browser,
