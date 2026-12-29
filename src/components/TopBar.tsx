@@ -88,7 +88,7 @@ export function TopBar({ visible, isHost, onLeave, onRetryRelay, onRetryDirect, 
   };
 
   return (
-    <header className={`pw-header ${visible ? '' : 'pw-controls-hidden'}`} onMouseEnter={() => onHoverChange(true)} onMouseLeave={() => onHoverChange(false)}>
+    <header className={`pw-header ${visible ? '' : 'pw-controls-hidden'}`} onPointerEnter={(event) => { if (event.pointerType === 'mouse') onHoverChange(true); }} onPointerLeave={(event) => { if (event.pointerType === 'mouse') onHoverChange(false); }}>
       <div className="pw-header-line">
         <span className="pw-wordmark">PeerWatch</span>
         <div className="pw-header-actions">
