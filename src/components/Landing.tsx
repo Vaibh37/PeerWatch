@@ -80,6 +80,19 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
 
   return (
     <main className="pw-landing">
+      <aside className="pw-landing-credit">
+        <a href="https://x.com/Likitha_3126" target="_blank" rel="noopener noreferrer"
+          aria-label="With gratitude to Likitha, view @Likitha_3126 on X">
+          <span className="pw-credit-orb" aria-hidden="true">
+            <span className="pw-credit-orbit" />
+            <Sparkles size={16} strokeWidth={1.5} />
+          </span>
+          <span className="pw-credit-copy">
+            <span className="pw-credit-kicker">With gratitude</span>
+            <strong className="pw-credit-handle">@Likitha_3126</strong>
+          </span>
+        </a>
+      </aside>
       <div className="pw-landing-layout">
         <div className="pw-landing-intro">
           <h1 className="pw-landing-brand">PeerWatch</h1>
@@ -115,14 +128,6 @@ export function Landing({ initialInviteFragment, onEnterRoom }: LandingProps) {
           </details>
         </div>
       </div>
-      <footer className="pw-landing-credit">
-        <a href="https://x.com/Likitha_3126" target="_blank" rel="noopener noreferrer"
-          aria-label="Inspired by Likitha, view @Likitha_3126 on X">
-          <Sparkles size={15} className="pw-credit-sparkle" aria-hidden="true" />
-          <span>Inspired by <strong>@Likitha_3126</strong></span>
-          <ArrowRight size={13} className="pw-credit-arrow" aria-hidden="true" />
-        </a>
-      </footer>
     </main>
   );
 }
