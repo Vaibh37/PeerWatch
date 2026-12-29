@@ -2,9 +2,14 @@ name: Production E2E verification
 
 on:
   workflow_dispatch:
+    inputs:
+      real_cloudflare_relay:
+        description: Also attempt the real Cloudflare Turnstile + TURN end-to-end check (may require human verification)
+        type: boolean
+        default: false
   push:
     branches: [main]
-    paths: ['.github/workflows/live-verification.yml', 'src/**', 'e2e/**', 'package-lock.json', 'cloudflare/**']
+    paths: ['.github/workflows/live-verification.yml', 'src/**', 'e2e/**', 'package-lock.json', 'playwright.config.ts', 'cloudflare/**']
 
 permissions:
   contents: read
@@ -49,5 +54,22 @@ jobs:
           test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$VITE_TURN_TOKEN_ENDPOINT")" = 403
           test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST -H 'Origin: https://example.invalid' -H 'Content-Type: application/json' -d '{}' "$VITE_TURN_TOKEN_ENDPOINT")" = 403
           test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST -H "Origin: $PEERWATCH_LIVE_URL" -H 'Content-Type: application/json' -d '{}' "$VITE_TURN_TOKEN_ENDPOINT")" = 400
-      - name: Run the two-context suite against production
+      - name: Verify ordinary rooms against the production bundle
         run: npm run test:e2e
+      - name: Install runner-local TURN server
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y coturn
+      - name: Verify actual relay-only ICE, room join and playback against production
+        run: bash e2e/run-controlled-relay.sh
+      - name: Report verification scope
+        if: always()
+        run: |
+          echo 'Ordinary rooms: live production bundle and public signaling.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Controlled TURN: live production bundle and real loopback TURN, with browser-only verification/broker fixtures.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The live broker rejection checks do not prove successful Cloudflare token issuance. Run the explicit production relay check or complete the manual cross-network acceptance test.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify real Cloudflare relay (requires successful human-verification challenge)
+        if: github.event_name == 'workflow_dispatch' && inputs.real_cloudflare_relay
+        env:
+          PEERWATCH_E2E_RELAY: production
+        run: npm run test:e2e -- --grep '@relay'
