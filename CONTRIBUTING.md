@@ -3,7 +3,7 @@
 Thanks for helping improve PeerWatch.
 
 1. Fork the repository and create a focused branch.
-2. Use Node.js 24 and run `npm ci`.
+2. Use Node.js 24.15+ in the 24.x series and run `npm ci`.
 3. Make your change, including regression tests when practical.
 4. Run `npm run typecheck`, `npm test`, `npm run build` and
    `npx playwright install chromium && npm run test:e2e`.

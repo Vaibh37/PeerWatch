@@ -55,7 +55,7 @@ credential broker.
 
 ## Run locally
 
-Node.js 24 is recommended (22.12+ in the 22.x series and 26+ also supported).
+Node.js 24.15+ in the 24.x series is recommended (22.22.2+ in the 22.x series and 26+ also supported).
 
 ```bash
 git clone https://github.com/Vaibh37/PeerWatch.git
