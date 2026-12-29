@@ -585,7 +585,7 @@ test('mobile fullscreen rotates the cinema even when the browser rejects rotatio
   }
 });
 
-test('landing credit is static, top-right, accessible, and absent from the watch room', async ({ browser }) => {
+test('landing credit is top-right, animated, accessible, and absent from the watch room', async ({ browser }) => {
   const context = await browser.newContext({ baseURL: process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173', reducedMotion: 'no-preference' });
   await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
   try {
@@ -593,11 +593,13 @@ test('landing credit is static, top-right, accessible, and absent from the watch
     for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/');
-      const credit = page.getByRole('link', { name: /Special thanks to Likitha/ });
+      const credit = page.getByRole('link', { name: /With gratitude to Likitha/ });
       await expect(credit).toBeVisible();
-      await expect(credit).toHaveText('Special thanks to @Likitha_3126');
+      await expect(credit.locator('.pw-credit-kicker')).toHaveText('With gratitude');
+      await expect(credit.locator('.pw-credit-handle')).toHaveText('@Likitha_3126');
       await expect(credit).toHaveAttribute('href', 'https://x.com/Likitha_3126');
       await expect(credit).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect.poll(() => credit.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
       const bounds = await credit.boundingBox();
       expect(bounds).not.toBeNull();
       expect(bounds!.x).toBeGreaterThanOrEqual(0);
@@ -606,18 +608,21 @@ test('landing credit is static, top-right, accessible, and absent from the watch
       expect(bounds!.y).toBeGreaterThanOrEqual(0);
       expect(bounds!.y).toBeLessThanOrEqual(40);
       expect(bounds!.height).toBeGreaterThanOrEqual(44);
-      const styles = await credit.evaluate(el => [el, el.parentElement!, ...el.querySelectorAll('*')].map(node => ({
-        animation: getComputedStyle(node).animationName,
-        transition: getComputedStyle(node).transitionDuration,
-      })));
-      expect(styles.every(style => style.animation === 'none' && style.transition === '0s')).toBe(true);
+      await expect.poll(() => credit.evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-reveal');
+      expect(await credit.locator('.pw-credit-orbit').evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-orbit');
+      expect(await credit.locator('.pw-credit-handle').evaluate(el => getComputedStyle(el).animationName)).toBe('pw-credit-light');
     }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduceCredit = page.getByRole('link', { name: /With gratitude to Likitha/ });
+    const reducedStyles = await reduceCredit.evaluate(el => [el, ...el.querySelectorAll('*')].map(node => getComputedStyle(node).animationName));
+    expect(reducedStyles.every(name => name === 'none')).toBe(true);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.getByPlaceholder('e.g. Alex').fill('Alex');
     await page.getByRole('button', { name: 'Start Private Room' }).click();
     await expect(page.locator('.pw-header')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Special thanks to Likitha/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /With gratitude to Likitha/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Enter fullscreen' }).click();
-    await expect(page.getByRole('link', { name: /Special thanks to Likitha/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /With gratitude to Likitha/ })).toHaveCount(0);
   } finally {
     await context.close();
   }
