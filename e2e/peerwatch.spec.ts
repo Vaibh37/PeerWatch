@@ -585,30 +585,39 @@ test('mobile fullscreen rotates the cinema even when the browser rejects rotatio
   }
 });
 
-test('landing credit is accessible, responsive, and absent from the watch room', async ({ browser }) => {
-  const context = await browser.newContext({ baseURL: process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173', reducedMotion: 'reduce' });
+test('landing credit is static, top-right, accessible, and absent from the watch room', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: process.env.PEERWATCH_LIVE_URL ?? 'http://127.0.0.1:4173', reducedMotion: 'no-preference' });
+  await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
   try {
     const page = await context.newPage();
     for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/');
-      const credit = page.getByRole('link', { name: /Inspired by Likitha/ });
-      await credit.scrollIntoViewIfNeeded();
+      const credit = page.getByRole('link', { name: /Special thanks to Likitha/ });
       await expect(credit).toBeVisible();
+      await expect(credit).toHaveText('Special thanks to @Likitha_3126');
       await expect(credit).toHaveAttribute('href', 'https://x.com/Likitha_3126');
       await expect(credit).toHaveAttribute('rel', 'noopener noreferrer');
       const bounds = await credit.boundingBox();
       expect(bounds).not.toBeNull();
       expect(bounds!.x).toBeGreaterThanOrEqual(0);
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
-      expect(await page.locator('.pw-credit-sparkle').evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+      expect(viewport.width - (bounds!.x + bounds!.width)).toBeLessThanOrEqual(32);
+      expect(bounds!.y).toBeGreaterThanOrEqual(0);
+      expect(bounds!.y).toBeLessThanOrEqual(40);
+      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+      const styles = await credit.evaluate(el => [el, el.parentElement!, ...el.querySelectorAll('*')].map(node => ({
+        animation: getComputedStyle(node).animationName,
+        transition: getComputedStyle(node).transitionDuration,
+      })));
+      expect(styles.every(style => style.animation === 'none' && style.transition === '0s')).toBe(true);
     }
     await page.getByPlaceholder('e.g. Alex').fill('Alex');
     await page.getByRole('button', { name: 'Start Private Room' }).click();
     await expect(page.locator('.pw-header')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Inspired by Likitha/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Special thanks to Likitha/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Enter fullscreen' }).click();
-    await expect(page.getByRole('link', { name: /Inspired by Likitha/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Special thanks to Likitha/ })).toHaveCount(0);
   } finally {
     await context.close();
   }

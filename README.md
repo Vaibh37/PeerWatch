@@ -108,8 +108,7 @@ cap. See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
 Built and maintained by [Vaibh37](https://github.com/Vaibh37).
 
-Special thanks to **[Likitha (@Likitha_3126)](https://x.com/Likitha_3126)** for
-the inspiration behind PeerWatch.
+Special thanks to **[Likitha (@Likitha_3126)](https://x.com/Likitha_3126)**.
 
 ## Contributing & license
 
