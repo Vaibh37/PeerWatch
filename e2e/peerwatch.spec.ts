@@ -73,8 +73,22 @@ async function createPeerContext(browser: Browser, controlledRelay = false) {
     }, fixtureToken);
   }
   const page = await context.newPage();
+  let signalingReady = false;
+  if (controlledRelay && !process.env.PEERWATCH_LIVE_URL) {
+    // Wait for the actual local signaling subscription acknowledgement rather
+    // than treating a changed URL as proof the host is registered.
+    page.on('websocket', socket => {
+      if (new URL(socket.url()).origin !== 'ws://127.0.0.1:4175') return;
+      socket.on('framereceived', frame => {
+        try {
+          const message = JSON.parse(String(frame.payload));
+          if (Array.isArray(message) && message[0] === 'EOSE') signalingReady = true;
+        } catch { /* Ignore unrelated frames. */ }
+      });
+    });
+  }
   page.on('pageerror', (error) => console.error('Browser error:', error.message));
-  return { context, page, brokerRequests: () => brokerRequests };
+  return { context, page, brokerRequests: () => brokerRequests, signalingReady: () => signalingReady };
 }
 
 async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName = 'Bob', forceRelay = false) {
@@ -89,6 +103,14 @@ async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName
 
   await expect(host.page).toHaveURL(/#[A-Z2-9]{4}\.[A-Za-z0-9_-]{22}$/);
   const inviteUrl = host.page.url();
+  if (controlled) {
+    // The host must acquire credentials and finish subscribing before the guest
+    // joins. The app's room URL changes before these async operations finish.
+    await expect.poll(host.brokerRequests, { timeout: 15_000 }).toBeGreaterThan(0);
+    if (!process.env.PEERWATCH_LIVE_URL) {
+      await expect.poll(host.signalingReady, { timeout: 15_000 }).toBe(true);
+    }
+  }
 
   await guest.page.goto(forceRelay ? '/' : inviteUrl);
   if (!forceRelay) await expect(guest.page.getByPlaceholder(/Paste full invite link/i)).toHaveValue(new URL(inviteUrl).hash);
@@ -100,12 +122,17 @@ async function createAndJoinRoom(browser: Browser, hostName = 'Alice', guestName
   // Wait for real WebRTC peer connection over Nostr relays. On failure, log
   // sanitized status (never the invite, credentials, or full URL).
   try {
-    await expect(host.page.getByText(guestName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 75_000 : 30_000 });
-    await expect(guest.page.getByText(hostName, { exact: true })).toBeVisible({ timeout: process.env.PEERWATCH_LIVE_URL ? 75_000 : 30_000 });
+    if (controlled) {
+      await expect.poll(guest.brokerRequests, { timeout: 15_000 }).toBeGreaterThan(0);
+    }
+    const joinTimeout = forceRelay || process.env.PEERWATCH_LIVE_URL ? 75_000 : 30_000;
+    await expect(host.page.getByText(guestName, { exact: true })).toBeVisible({ timeout: joinTimeout });
+    await expect(guest.page.getByText(hostName, { exact: true })).toBeVisible({ timeout: joinTimeout });
   } catch (error) {
     for (const peer of [host, guest]) {
       const status = await peer.page.getByRole('status').allTextContents().catch(() => []);
-      console.error('Peer connection status:', status.join(' | ') || 'No status detail');
+      console.error('Peer connection status:', status.join(' | ') || 'No status detail',
+        controlled ? `(controlled broker requests: ${peer.brokerRequests()}; local signaling acknowledged: ${peer.signalingReady()})` : '');
     }
     await host.context.close().catch(() => {});
     await guest.context.close().catch(() => {});

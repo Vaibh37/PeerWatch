@@ -35,7 +35,7 @@ fi
   --no-tls --no-dtls --no-cli --no-multicast-peers --allow-loopback-peers \
   --lt-cred-mech --realm=peerwatch-ci \
   --user="$PEERWATCH_E2E_TURN_USERNAME:$PEERWATCH_E2E_TURN_PASSWORD" \
-  --userdb="$tmp/turndb" --pidfile="$tmp/turnserver.pid" --log-file=stdout \
+  --verbose --userdb="$tmp/turndb" --pidfile="$tmp/turnserver.pid" --log-file=stdout \
   >"$tmp/coturn.log" 2>&1 &
 pid=$!
 sleep 2
